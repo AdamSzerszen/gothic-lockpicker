@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$(WindowsTfm)</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\GothicLockpicker.Core\GothicLockpicker.Core.csproj" />
+    <ProjectReference Include="..\..\src\GothicLockpicker.Vision\GothicLockpicker.Vision.csproj" />
+    <!-- TODO: reference GothicLockpicker.Input and use its IGameWindow / IKeyNameResolver instead of the
+         local ProcessGameWindow / LabKeyNameResolver once Input is finished. -->
+  </ItemGroup>
+</Project>
