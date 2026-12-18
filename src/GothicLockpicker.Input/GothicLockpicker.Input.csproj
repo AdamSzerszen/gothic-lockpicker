@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(WindowsTfm)</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="GothicLockpicker.Input.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\GothicLockpicker.Core\GothicLockpicker.Core.csproj" />
+  </ItemGroup>
+</Project>
