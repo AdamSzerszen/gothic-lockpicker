@@ -1,0 +1,205 @@
+// GothicLockpicker vision profile (JSON with // comments).
+// All geometry is in REFERENCE pixels of a ReferenceWidth x ReferenceHeight (1920x1080) screenshot.
+// At runtime it is scaled by frameHeight / ReferenceHeight (Unreal UMG scales UI with the screen height) and
+// anchored: HAnchor "Center" keeps an element centered on 21:9 / 4:3 frames; VAnchor "Center" scales around
+// the vertical middle (identical to "Top" for the nominal scale; matters only for the scale search).
+// To tune: take a 1080p screenshot, measure in an image editor, run `GothicLockpicker.Lab detect --image x.png --out dbg.png`.
+// Colors are OpenCV HSV: H 0..180 (red wraps around 0/180), S 0..255, V 0..255. If HMin > HMax the range wraps.
+// This default targets Gothic 1 Remake at 16:9 (also streamed via GeForce NOW). The lock is a 3D model on the right
+// (ROI below), the fixed 2D UI (title ornament, lockpick icon, key hints) is in the right column.
+// Unknown: whether the right column is centered- or right-anchored on 21:9 (HAnchor "Center" assumed everywhere).
+// The synthetic test layout uses SyntheticLockRenderer.CreateProfile() (Lab: --profile synthetic) instead.
+{
+  "Name": "gothic-remake-1080p",
+  // Lock-state detector: "Perspective" (Gothic 1 Remake 3D lock model) or "Row" (generic flat rows of holes,
+  // synthetic test layout). Unknown names fall back to "Row".
+  "Detector": "Perspective",
+  "ReferenceWidth": 1920,
+  "ReferenceHeight": 1080,
+
+  // Video content inside the captured client area: GeForce NOW in a window letterboxes / pillarboxes the 16:9 stream
+  // with black bars. All geometry below is relative to the detected content rectangle.
+  "Content": {
+    "Enabled": true,
+    // Columns / rows whose brightest (blurred) pixel is <= this are black bars.
+    "BlackThreshold": 14,
+    // Re-detect after this many seconds (and on every frame size change).
+    "RedetectSeconds": 5,
+    // Stream aspect: a detection close to the centred rectangle of this aspect snaps to it (0 = off).
+    "ExpectedAspect": 1.7777777777777777,
+    "SnapTolerance": 0.02
+  },
+
+  "Panel": {
+    // Generous search region that contains the lock model (plates at ~x1330-1870, y270-760).
+    "Roi": { "X": 1300, "Y": 240, "Width": 600, "Height": 550, "HAnchor": "Center", "VAnchor": "Center" },
+    // Optional template (path relative to this file, captured at 1080p) of a distinctive part of the panel.
+    // When found (normalised correlation >= TemplateThreshold), the ROI becomes the hit padded by TemplatePadding.
+    "TemplateFile": null,
+    "TemplateThreshold": 0.7,
+    "TemplatePadding": 300,
+    // If nothing is found in the ROI, search the whole frame (slower, only in full detection).
+    "FullFrameFallback": true,
+    // Extra UI scale factors tried after the nominal one (handles custom UI scale settings).
+    "ScaleSearch": [ 0.85, 1.18, 0.7, 1.4 ]
+  },
+
+  "Holes": {
+    // "Contours": dark mask (V <= MaxValue AND black-hat >= BlackHatThreshold) -> round contours.
+    // "Hough": OpenCV HoughCircles (HoughParam1 = Canny high threshold, HoughParam2 = accumulator threshold).
+    "Method": "Contours",
+    "MinRadius": 6,
+    "MaxRadius": 28,
+    "MaxValue": 90,
+    "BlackHatThreshold": 25,
+    // Must be larger than the hole diameter.
+    "BlackHatKernel": 61,
+    "MinCircularity": 0.7,
+    "MinFillRatio": 0.6,
+    "HoughParam1": 100,
+    "HoughParam2": 18
+  },
+
+  "Rows": {
+    // Holes closer in Y than RowYToleranceFactor * hole radius form one row.
+    "RowYToleranceFactor": 0.8,
+    // Allowed relative deviation of the hole spacing.
+    "SpacingTolerance": 0.22,
+    // Detected holes (+ the pin covering a hole) needed to accept a row as a plate.
+    "MinHolesPerRow": 4,
+    "MinSpacing": 20,
+    "MaxSpacing": 120,
+    // Accepted plate count (the game uses 4-7).
+    "MinPlates": 3,
+    "MaxPlates": 8,
+    // Plate geometry for the overlay / selection measurement, in hole spacings.
+    "PlateHalfHeightFactor": 0.45,
+    "PlateSideMarginFactor": 0.75
+  },
+
+  // Gothic 1 Remake 3D lock model (detector "Perspective"). Plates are stacked front (lower-left, index 0) to back;
+  // each plate's top bar runs upper-left -> lower-right with 7 holes; pins are fixed on screen, the bars slide.
+  // Position = holes between the pin and the bar's upper-left end (0..6), found by fitting the 7-slot window to the
+  // hole evidence along the bar (segmented hole blobs + intensity-profile dips).
+  "Perspective": {
+    // Region with all bars and pins.
+    "MechanismRoi": { "X": 1330, "Y": 250, "Width": 560, "Height": 520, "HAnchor": "Center", "VAnchor": "Center" },
+    // Processing pixels per reference pixel (holes are ~12x9 ref px).
+    "WorkScale": 2.0,
+    // Brass pin body/cap and red cap (centered pin) colours.
+    "PinColors": [ { "HMin": 10, "HMax": 28, "SMin": 50, "SMax": 255, "VMin": 55, "VMax": 255 } ],
+    "RedCapColors": [
+      { "HMin": 0, "HMax": 11, "SMin": 90, "SMax": 255, "VMin": 60, "VMax": 255 },
+      { "HMin": 170, "HMax": 180, "SMin": 90, "SMax": 255, "VMin": 60, "VMax": 255 }
+    ],
+    // Pin blob area (ref px^2); the pins of all plates lie on one line (max distance, ref px).
+    "PinMinArea": 20,
+    "PinMaxArea": 500,
+    "PinChainTolerance": 10,
+    // Fraction of red pixels in a pin blob for "red cap".
+    "RedCapFraction": 0.12,
+    // Hole blobs: black-hat kernel (ref px), threshold, max brightness, area (ref px^2), max elongation.
+    "HoleBlackHatKernel": 15,
+    "HoleBlackHatThreshold": 22,
+    "HoleMaxValue": 120,
+    "HoleMinArea": 12,
+    "HoleMaxArea": 260,
+    "HoleMaxAspect": 3.0,
+    // Bar axis: degrees below horizontal and search range (refined per bar from its holes).
+    "AxisAngleDeg": 30,
+    "AxisAngleRange": 12,
+    // Hole pitch along the bar (ref px) and tolerance.
+    "HolePitch": 24,
+    "HolePitchTolerance": 0.3,
+    // Perpendicular distance (ref px) of holes from the pin's bar line: first pass / final.
+    "PinLineTolerance": 10,
+    "LineTolerance": 4,
+    "MinPlates": 3,
+    "MaxPlates": 8,
+    // Selected bar = highest mean (B - R) of its metal (lavender tint), with this margin over the runner-up.
+    "SelectionMinMargin": 4,
+    // Lockpick count badge and digit templates (0.png..9.png, variants like 9_b.png); unknown digits -> OCR.
+    "LockpickBadgeRoi": { "X": 1550, "Y": 800, "Width": 42, "Height": 42, "HAnchor": "Center", "VAnchor": "Center" },
+    "DigitTemplatesFolder": "templates/digits",
+    "DigitTemplateThreshold": 0.8
+  },
+
+  "Pins": {
+    // Copper / gold pin (not in the center).
+    "Normal": [ { "HMin": 8, "HMax": 35, "SMin": 90, "SMax": 255, "VMin": 90, "VMax": 255 } ],
+    // Red pin (popped up in the center hole).
+    "Centered": [
+      { "HMin": 0, "HMax": 6, "SMin": 120, "SMax": 255, "VMin": 80, "VMax": 255 },
+      { "HMin": 170, "HMax": 180, "SMin": 120, "SMax": 255, "VMin": 80, "VMax": 255 }
+    ],
+    // Pin blob area limits (reference px^2).
+    "MinArea": 120,
+    "MaxArea": 4000,
+    // Max offset of the pin centre from a hole column, in hole spacings.
+    "MaxColumnDistance": 0.45
+  },
+
+  "Selection": {
+    // Blue highlight of the selected plate.
+    "Highlight": [ { "HMin": 95, "HMax": 130, "SMin": 100, "SMax": 255, "VMin": 80, "VMax": 255 } ],
+    // Fraction of highlight pixels in the plate bounds (expanded by ExpandFactor hole spacings).
+    "MinRatio": 0.02,
+    // The best plate must have MinMargin x the runner-up's ratio, otherwise selection = -1 (unknown).
+    "MinMargin": 1.5,
+    "ExpandFactor": 0.2
+  },
+
+  "Solved": {
+    "RequireAllCentered": true,
+    "RequireAllRed": true
+  },
+
+  "Visibility": {
+    // Cheap watcher check. "Anchors": fixed 2D UI elements found by template matching (TM_CCOEFF_NORMED);
+    // "Rows": rows of holes (synthetic/flat layouts); "Any": either.
+    "Mode": "Anchors",
+    // Templates (relative to this file) were cut from 1080p frames; Roi = template position + margin.
+    "Anchors": [
+      { "Name": "title-ornament", "TemplateFile": "templates/ui/title-ornament.png", "Roi": { "X": 1330, "Y": 100, "Width": 440, "Height": 110, "HAnchor": "Center", "VAnchor": "Center" }, "Threshold": 0.6 },
+      { "Name": "lockpick-icon", "TemplateFile": "templates/ui/lockpick-icon.png", "Roi": { "X": 1460, "Y": 710, "Width": 170, "Height": 170, "HAnchor": "Center", "VAnchor": "Center" }, "Threshold": 0.6 },
+      { "Name": "esc-keycap", "TemplateFile": "templates/ui/esc-keycap.png", "Roi": { "X": 1390, "Y": 945, "Width": 100, "Height": 95, "HAnchor": "Center", "VAnchor": "Center" }, "Threshold": 0.6 }
+    ],
+    // How many anchors must match.
+    "MinAnchors": 2,
+    // Matched region contrast relative to the template; below = fade-in / fade-out -> not visible.
+    "MinContrast": 0.7,
+    // Rows mode: processing scale relative to reference (0.5 = 960x540) and rows needed.
+    "WorkScale": 0.5,
+    "MinPlates": 3
+  },
+
+  "Hints": {
+    // Region with the control hints: "[A][D] Ruch w lewo/prawo", "[W][S] Ruch w dół/górę", "[ESC] Anuluj  [R] Reset".
+    "Roi": { "X": 1400, "Y": 865, "Width": 300, "Height": 155, "HAnchor": "Center", "VAnchor": "Center" },
+    // OCR the whole frame when the ROI gives nothing.
+    "FullFrameFallback": true,
+    "Upscale": 2.0,
+    // Invert (light text on dark background -> dark on light) before OCR.
+    "Invert": true,
+    // OCR languages tried first, e.g. [ "pl", "en-US" ]; empty = Windows user profile languages, then English.
+    "OcrLanguages": [],
+    // Optional keycap icon templates (relative to this file), named after the key: templates/keys/W.png, Left.png...
+    "KeyTemplatesFolder": "templates/keys",
+    "KeyTemplateThreshold": 0.8,
+    // Words / phrases (case and diacritics insensitive, 1 typo tolerated for words of 5+ letters).
+    // Select = key pair (first keycap = SelectUp, second = SelectDown, e.g. [W][S]); Move = pair (first = MoveLeft,
+    // second = MoveRight); arrow keys are mapped by their direction. Up/Down/Left/Right/Reset = single key;
+    // adjacent direction words merge into pairs ("w lewo/prawo" = Move, "w dół/górę" = Select).
+    // Ignore = other hints whose keys must not be used (Anuluj/ESC, exit, use...). Longest phrase wins.
+    "Keywords": [
+      { "Role": "Select", "Words": [ "ruch w dół", "ruch w górę", "ruch w dol", "ruch w gore", "w dół/górę", "select", "choose", "pick plate", "change plate", "switch", "move up/down", "move down/up", "wybierz", "wybór", "wybor", "zmień", "zmien", "płytka", "plytka", "wählen", "auswählen", "wechseln" ] },
+      { "Role": "Move", "Words": [ "ruch w lewo", "ruch w prawo", "move left/right", "move", "slide", "shift", "rotate", "turn", "przesuń", "przesun", "przesuwaj", "obróć", "obroc", "bewegen", "verschieben", "drehen" ] },
+      { "Role": "Reset", "Words": [ "reset", "restart", "zresetuj", "resetuj", "od nowa", "zurücksetzen", "neustart" ] },
+      { "Role": "Up", "Words": [ "up", "góra", "gora", "górę", "gore", "w górę", "w gore", "do góry", "hoch", "oben", "nach oben" ] },
+      { "Role": "Down", "Words": [ "down", "dół", "dol", "w dół", "w dol", "na dół", "runter", "unten", "nach unten" ] },
+      { "Role": "Left", "Words": [ "left", "lewo", "w lewo", "links", "nach links" ] },
+      { "Role": "Right", "Words": [ "right", "prawo", "w prawo", "rechts", "nach rechts" ] },
+      { "Role": "Ignore", "Words": [ "anuluj", "exit", "quit", "back", "cancel", "close", "leave", "use", "wyjdź", "wyjdz", "wyjście", "wyjscie", "zamknij", "wróć", "wroc", "powrót", "powrot", "użyj", "uzyj", "beenden", "verlassen", "zurück", "abbrechen", "schließen", "benutzen" ] }
+    ]
+  }
+}
