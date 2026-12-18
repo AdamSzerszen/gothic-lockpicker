@@ -1,0 +1,18 @@
+﻿<Application x:Class="GothicLockpicker.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:GothicLockpicker.App.Converters"
+             ShutdownMode="OnExplicitShutdown">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/Dark.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+            <c:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
+            <c:EmptyToCollapsedConverter x:Key="EmptyToCollapsed" />
+            <c:EmptyToVisibleConverter x:Key="EmptyToVisible" />
+            <c:LocKeyConverter x:Key="LocKey" />
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

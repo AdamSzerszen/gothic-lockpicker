@@ -1,0 +1,340 @@
+<UserControl x:Class="GothicLockpicker.App.Views.StatusView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:l="clr-namespace:GothicLockpicker.App.Localization"
+             xmlns:vm="clr-namespace:GothicLockpicker.App.ViewModels"
+             xmlns:o="clr-namespace:GothicLockpicker.App.Orchestration"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:StatusViewModel}"
+             d:DesignWidth="1000" d:DesignHeight="800">
+    <UserControl.Resources>
+        <!-- One hole of a plate row. -->
+        <DataTemplate x:Key="SlotTemplate" DataType="{x:Type vm:SlotModel}">
+            <Grid Width="22" Height="22" Margin="2,0">
+                <Border x:Name="Slot" CornerRadius="11" Background="{StaticResource SlotBrush}" BorderThickness="2" BorderBrush="Transparent" />
+                <Ellipse x:Name="Pin" Width="12" Height="12" Fill="{StaticResource PinBrush}" Visibility="Collapsed" />
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsCenter}" Value="True">
+                    <Setter TargetName="Slot" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsPin}" Value="True">
+                    <Setter TargetName="Pin" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <DataTemplate x:Key="PlateTemplate" DataType="{x:Type vm:PlateRowModel}">
+            <Border x:Name="Row" CornerRadius="4" Padding="6,3" Margin="0,1" BorderThickness="1" BorderBrush="Transparent">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{Binding Label}" Width="22" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" />
+                    <ItemsControl ItemsSource="{Binding Slots}" ItemTemplate="{StaticResource SlotTemplate}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                    <TextBlock x:Name="Check" Text="✓" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource OkBrush}" Visibility="Hidden" />
+                </StackPanel>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                    <Setter TargetName="Row" Property="Background" Value="{StaticResource PanelAltBrush}" />
+                    <Setter TargetName="Row" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsCentered}" Value="True">
+                    <Setter TargetName="Check" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <DataTemplate x:Key="LinkCellTemplate" DataType="{x:Type vm:LinkCellModel}">
+            <Border Width="34" Height="22" Margin="1" CornerRadius="3" x:Name="Cell" Background="{StaticResource BgBrush}">
+                <TextBlock x:Name="Txt" Text="{Binding Text}" HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="Consolas"
+                           Foreground="{StaticResource MutedBrush}" />
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsEffect}" Value="True">
+                    <Setter TargetName="Txt" Property="Foreground" Value="{StaticResource AccentBrush}" />
+                    <Setter TargetName="Txt" Property="FontWeight" Value="Bold" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsSelf}" Value="True">
+                    <Setter TargetName="Txt" Property="Foreground" Value="{StaticResource BorderBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsKnown}" Value="False">
+                    <Setter TargetName="Txt" Property="Foreground" Value="{StaticResource WarnBrush}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <DataTemplate x:Key="LinkRowTemplate" DataType="{x:Type vm:LinkRowModel}">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{Binding Label}" Width="20" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" />
+                <ItemsControl ItemsSource="{Binding Cells}" ItemTemplate="{StaticResource LinkCellTemplate}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate x:Key="LinkHeaderTemplate">
+            <TextBlock Text="{Binding}" Width="34" Margin="1,0" TextAlignment="Center" Foreground="{StaticResource MutedBrush}" />
+        </DataTemplate>
+
+        <ItemsPanelTemplate x:Key="HorizontalPanel"><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+    </UserControl.Resources>
+
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="190" />
+        </Grid.RowDefinitions>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="3*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="2*" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0">
+                    <!-- State -->
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse x:Name="StateDot" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <Ellipse.Style>
+                                        <Style TargetType="Ellipse">
+                                            <Setter Property="Fill" Value="{StaticResource MutedBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding State}" Value="{x:Static o:CoordinatorState.Monitoring}">
+                                                    <Setter Property="Fill" Value="{StaticResource OkBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding State}" Value="{x:Static o:CoordinatorState.Running}">
+                                                    <Setter Property="Fill" Value="{StaticResource AccentBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding State}" Value="{x:Static o:CoordinatorState.WaitingForGameFocus}">
+                                                    <Setter Property="Fill" Value="{StaticResource AccentBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding State}" Value="{x:Static o:CoordinatorState.WaitingForClose}">
+                                                    <Setter Property="Fill" Value="{StaticResource InfoBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding State}" Value="{x:Static o:CoordinatorState.Paused}">
+                                                    <Setter Property="Fill" Value="{StaticResource WarnBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Ellipse.Style>
+                                </Ellipse>
+                                <TextBlock Text="{Binding StateText}" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding MessageText}" Style="{StaticResource MutedText}" Margin="30,6,0,0"
+                                       Visibility="{Binding MessageText, Converter={StaticResource EmptyToCollapsed}}" />
+                            <TextBlock Margin="30,4,0,0" Style="{StaticResource MutedText}"
+                                       Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}">
+                                <Run Text="{l:Tr Status_KeyPresses}" />
+                                <Run Text="{Binding KeyPresses, Mode=OneWay}" Foreground="{StaticResource TextBrush}" />
+                            </TextBlock>
+                            <Border Margin="0,10,0,0" Padding="10,6" CornerRadius="4" BorderThickness="1"
+                                    Visibility="{Binding NoticeText, Converter={StaticResource EmptyToCollapsed}}">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background" Value="{StaticResource PanelAltBrush}" />
+                                        <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding NoticeIsWarning}" Value="True">
+                                                <Setter Property="Background" Value="{StaticResource WarningPanelBrush}" />
+                                                <Setter Property="BorderBrush" Value="{StaticResource WarnBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <TextBlock Text="{Binding NoticeText}" TextWrapping="Wrap" />
+                            </Border>
+                            <WrapPanel Margin="0,12,0,0">
+                                <Button Style="{StaticResource AccentButton}" Command="{Binding StartCommand}" Content="{l:Tr Status_Start}"
+                                        ToolTip="{l:Tr Status_StartTooltip}"
+                                        Visibility="{Binding IsAutoMode, Converter={StaticResource InverseBoolToVisibility}}" />
+                                <Button Style="{StaticResource DangerButton}" Command="{Binding AbortCommand}" Content="{l:Tr Status_Abort}" />
+                                <Button Command="{Binding TogglePauseCommand}" Content="{Binding PauseButtonText}"
+                                        Visibility="{Binding IsAutoMode, Converter={StaticResource BoolToVisibility}}" />
+                                <Button Command="{Binding TestCaptureCommand}" Content="{l:Tr Status_TestCapture}" ToolTip="{l:Tr Status_TestCaptureTooltip}" />
+                                <Button Command="{Binding OpenLogsFolderCommand}" Content="{l:Tr Status_OpenLogs}" />
+                                <Button Command="{Binding OpenSnapshotsFolderCommand}" Content="{l:Tr Status_OpenSnapshots}" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Detection -->
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="{l:Tr Status_LastDetection}" Style="{StaticResource SectionHeader}" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{l:Tr Status_NoDetection}" Style="{StaticResource MutedText}"
+                                               Visibility="{Binding Plates, Converter={StaticResource EmptyToVisible}}" />
+                                    <ItemsControl ItemsSource="{Binding Plates}" ItemTemplate="{StaticResource PlateTemplate}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Margin="20,0,0,0">
+                                    <TextBlock Text="{Binding DetectionText}" Style="{StaticResource MutedText}" />
+                                    <TextBlock Margin="0,10,0,0">
+                                        <Run Text="{l:Tr Status_LockpicksRemaining}" Foreground="{StaticResource MutedBrush}" />
+                                        <Run Text="{Binding LockpicksText, Mode=OneWay}" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                                    </TextBlock>
+                                    <TextBlock Margin="0,10,0,0" Text="{l:Tr Status_DetectionLegend}" Style="{StaticResource MutedText}" FontSize="11" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Links + plan -->
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="{l:Tr Status_Links}" Style="{StaticResource SectionHeader}" />
+                            <TextBlock Text="{l:Tr Status_LinksEmpty}" Style="{StaticResource MutedText}"
+                                       Visibility="{Binding LinksLeft, Converter={StaticResource EmptyToVisible}}" />
+                            <WrapPanel Visibility="{Binding LinksLeft, Converter={StaticResource EmptyToCollapsed}}">
+                                <StackPanel Margin="0,0,24,8">
+                                    <TextBlock Text="{l:Tr Status_LinksLeft}" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                    <StackPanel Orientation="Horizontal" Margin="20,0,0,2">
+                                        <ItemsControl ItemsSource="{Binding LinkHeader}" ItemTemplate="{StaticResource LinkHeaderTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" />
+                                    </StackPanel>
+                                    <ItemsControl ItemsSource="{Binding LinksLeft}" ItemTemplate="{StaticResource LinkRowTemplate}" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,0,8">
+                                    <TextBlock Text="{l:Tr Status_LinksRight}" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                    <StackPanel Orientation="Horizontal" Margin="20,0,0,2">
+                                        <ItemsControl ItemsSource="{Binding LinkHeader}" ItemTemplate="{StaticResource LinkHeaderTemplate}" ItemsPanel="{StaticResource HorizontalPanel}" />
+                                    </StackPanel>
+                                    <ItemsControl ItemsSource="{Binding LinksRight}" ItemTemplate="{StaticResource LinkRowTemplate}" />
+                                </StackPanel>
+                            </WrapPanel>
+                            <TextBlock Text="{Binding LinksSummary}" Style="{StaticResource MutedText}" />
+                            <TextBlock Text="{l:Tr Status_LinksLegend}" Style="{StaticResource MutedText}" FontSize="11" Margin="0,2,0,0"
+                                       Visibility="{Binding LinksLeft, Converter={StaticResource EmptyToCollapsed}}" />
+
+                            <TextBlock Margin="0,12,0,4" FontWeight="SemiBold">
+                                <Run Text="{l:Tr Status_Plan}" />
+                                <Run Text="{Binding PlanCount, Mode=OneWay}" Foreground="{StaticResource AccentBrush}" />
+                            </TextBlock>
+                            <TextBlock Text="{Binding PlanText}" FontFamily="Consolas" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2">
+                    <!-- Keys -->
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <DockPanel>
+                                <TextBlock Text="{Binding KeySourceText}" DockPanel.Dock="Right" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" />
+                                <TextBlock Text="{l:Tr Status_Keys}" Style="{StaticResource SectionHeader}" />
+                            </DockPanel>
+                            <ItemsControl ItemsSource="{Binding KeysInUse}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="0,2">
+                                            <Border DockPanel.Dock="Right" Background="{StaticResource BgBrush}" BorderBrush="{StaticResource BorderBrush}"
+                                                    BorderThickness="1" CornerRadius="3" Padding="8,1" MinWidth="40">
+                                                <TextBlock Text="{Binding Value}" FontFamily="Consolas" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                            </Border>
+                                            <TextBlock Text="{Binding Key}" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" />
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- History -->
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="{l:Tr Status_History}" Style="{StaticResource SectionHeader}" />
+                            <TextBlock Text="{l:Tr Status_HistoryEmpty}" Style="{StaticResource MutedText}"
+                                       Visibility="{Binding History.Count, Converter={StaticResource EmptyToVisible}}" />
+                            <ItemsControl ItemsSource="{Binding History}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:HistoryItemViewModel}">
+                                        <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,4">
+                                            <StackPanel>
+                                                <DockPanel>
+                                                    <TextBlock DockPanel.Dock="Right" Foreground="{StaticResource MutedBrush}" FontSize="11.5">
+                                                        <Run Text="{Binding Duration, Mode=OneWay}" /> · <Run Text="{Binding KeyPresses, Mode=OneWay}" /> <Run Text="{l:Tr History_Presses}" />
+                                                    </TextBlock>
+                                                    <TextBlock>
+                                                        <Run Text="{Binding Time, Mode=OneWay}" Foreground="{StaticResource MutedBrush}" />
+                                                        <Run x:Name="Outcome" Text="{Binding OutcomeText, Mode=OneWay}" FontWeight="SemiBold" Foreground="{StaticResource WarnBrush}" />
+                                                        <Run Text="{Binding ModeText, Mode=OneWay}" Foreground="{StaticResource MutedBrush}" FontSize="11" />
+                                                    </TextBlock>
+                                                </DockPanel>
+                                                <TextBlock Text="{Binding PicksText}" Foreground="{StaticResource ErrorBrush}" FontSize="11.5"
+                                                           Visibility="{Binding PicksText, Converter={StaticResource EmptyToCollapsed}}" />
+                                                <TextBlock Text="{Binding Message}" Style="{StaticResource MutedText}" FontSize="11.5" TextTrimming="CharacterEllipsis"
+                                                           ToolTip="{Binding Message}" />
+                                            </StackPanel>
+                                        </Border>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding IsSuccess}" Value="True">
+                                                <Setter TargetName="Outcome" Property="Foreground" Value="{StaticResource OkBrush}" />
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Test capture -->
+                    <Border Style="{StaticResource Card}" Visibility="{Binding CaptureText, Converter={StaticResource EmptyToCollapsed}}">
+                        <StackPanel>
+                            <TextBlock Text="{l:Tr Status_TestCapture}" Style="{StaticResource SectionHeader}" />
+                            <Image Source="{Binding CaptureImage}" Stretch="Uniform" MaxHeight="300" HorizontalAlignment="Left"
+                                   RenderOptions.BitmapScalingMode="HighQuality" />
+                            <TextBlock Text="{Binding CaptureText}" Style="{StaticResource MutedText}" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+
+        <DockPanel Grid.Row="1" Margin="0,4,0,4">
+            <Button DockPanel.Dock="Right" Command="{Binding ClearLogCommand}" Content="{l:Tr Status_ClearLog}" Margin="0" Padding="8,2" />
+            <TextBlock Text="{l:Tr Status_Log}" Style="{StaticResource SectionHeader}" Margin="0" VerticalAlignment="Center" />
+        </DockPanel>
+        <ListBox Grid.Row="2" x:Name="LogList" ItemsSource="{Binding LogEntries}" FontFamily="Consolas" FontSize="11.5"
+                 VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="Padding" Value="4,0" />
+                    <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+                </Style>
+            </ListBox.ItemContainerStyle>
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <TextBlock TextWrapping="Wrap">
+                        <Run Text="{Binding Time, Mode=OneWay}" Foreground="{StaticResource MutedBrush}" />
+                        <Run x:Name="Lvl" Text="{Binding LevelShort, Mode=OneWay}" Foreground="{StaticResource MutedBrush}" />
+                        <Run Text="{Binding Source, Mode=OneWay}" Foreground="{StaticResource AccentDarkBrush}" />
+                        <Run Text="{Binding Message, Mode=OneWay}" />
+                    </TextBlock>
+                    <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding LevelShort}" Value="WRN">
+                            <Setter TargetName="Lvl" Property="Foreground" Value="{StaticResource WarnBrush}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding LevelShort}" Value="ERR">
+                            <Setter TargetName="Lvl" Property="Foreground" Value="{StaticResource ErrorBrush}" />
+                        </DataTrigger>
+                    </DataTemplate.Triggers>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </Grid>
+</UserControl>

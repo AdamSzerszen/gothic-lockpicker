@@ -1,0 +1,517 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="App_Subtitle" xml:space="preserve">
+    <value>Automatic lockpicking for Gothic 1 Remake</value>
+  </data>
+  <data name="Tab_Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Tab_Configuration" xml:space="preserve">
+    <value>Configuration</value>
+  </data>
+  <data name="Tab_Information" xml:space="preserve">
+    <value>Information</value>
+  </data>
+  <data name="Common_Yes" xml:space="preserve">
+    <value>yes</value>
+  </data>
+  <data name="Common_No" xml:space="preserve">
+    <value>no</value>
+  </data>
+  <data name="Mode_Manual" xml:space="preserve">
+    <value>Manual</value>
+  </data>
+  <data name="Mode_Auto" xml:space="preserve">
+    <value>Auto</value>
+  </data>
+  <data name="Warning_Text" xml:space="preserve">
+    <value>Save the game before picking a lock or carry spare lockpicks — discovering the hidden links requires probe moves that may strain or break a pick.</value>
+  </data>
+  <data name="Info_WarningTitle" xml:space="preserve">
+    <value>Before you start</value>
+  </data>
+  <data name="State_Idle" xml:space="preserve">
+    <value>Idle</value>
+  </data>
+  <data name="State_WaitingForGameFocus" xml:space="preserve">
+    <value>Waiting for the game window…</value>
+  </data>
+  <data name="State_Monitoring" xml:space="preserve">
+    <value>Monitoring – armed</value>
+  </data>
+  <data name="State_Running" xml:space="preserve">
+    <value>Running</value>
+  </data>
+  <data name="State_WaitingForClose" xml:space="preserve">
+    <value>Waiting for the minigame to close</value>
+  </data>
+  <data name="State_Paused" xml:space="preserve">
+    <value>Paused</value>
+  </data>
+  <data name="Phase_Reading" xml:space="preserve">
+    <value>reading the lock</value>
+  </data>
+  <data name="Phase_CalibratingNavigation" xml:space="preserve">
+    <value>calibrating plate selection</value>
+  </data>
+  <data name="Phase_Probing" xml:space="preserve">
+    <value>probing hidden links</value>
+  </data>
+  <data name="Phase_Solving" xml:space="preserve">
+    <value>computing the solution</value>
+  </data>
+  <data name="Phase_Executing" xml:space="preserve">
+    <value>executing moves</value>
+  </data>
+  <data name="Phase_Replanning" xml:space="preserve">
+    <value>re-planning</value>
+  </data>
+  <data name="Phase_Done" xml:space="preserve">
+    <value>done</value>
+  </data>
+  <data name="Outcome_Solved" xml:space="preserve">
+    <value>Opened</value>
+  </data>
+  <data name="Outcome_NotVisible" xml:space="preserve">
+    <value>Minigame not visible</value>
+  </data>
+  <data name="Outcome_Unsolvable" xml:space="preserve">
+    <value>Unsolvable</value>
+  </data>
+  <data name="Outcome_Aborted" xml:space="preserve">
+    <value>Aborted</value>
+  </data>
+  <data name="Outcome_GameNotFocused" xml:space="preserve">
+    <value>Game not in front</value>
+  </data>
+  <data name="Outcome_Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="Outcome_OutOfLockpicks" xml:space="preserve">
+    <value>Out of lockpicks</value>
+  </data>
+  <data name="Notice_GameNotFound" xml:space="preserve">
+    <value>Game window not found. Start the game (or GeForce NOW) and check the process pattern in Configuration.</value>
+  </data>
+  <data name="Notice_BringGameToFront" xml:space="preserve">
+    <value>Bring the game window to front.</value>
+  </data>
+  <data name="Notice_InputLikelyBlocked" xml:space="preserve">
+    <value>The game seems to run as administrator while this app does not — simulated keys will probably be blocked. Restart Gothic Lockpicker as administrator.</value>
+  </data>
+  <data name="Notice_InputBlocked" xml:space="preserve">
+    <value>Windows blocked the simulated key presses. The game is probably running as administrator — restart Gothic Lockpicker as administrator (right-click → Run as administrator).</value>
+  </data>
+  <data name="Notice_AlreadyRunning" xml:space="preserve">
+    <value>A session is already running.</value>
+  </data>
+  <data name="Notice_StartOnlyInManualMode" xml:space="preserve">
+    <value>The start hotkey works only in Manual mode. In Auto mode the app starts by itself when the minigame appears.</value>
+  </data>
+  <data name="Notice_SnapshotSaved" xml:space="preserve">
+    <value>Debug snapshot saved: {0}</value>
+  </data>
+  <data name="Notice_Aborted" xml:space="preserve">
+    <value>Aborted.</value>
+  </data>
+  <data name="Notice_SwitchToGame" xml:space="preserve">
+    <value>Switch to the game window within 5 seconds…</value>
+  </data>
+  <data name="Notice_OutOfLockpicks" xml:space="preserve">
+    <value>You are out of lockpicks.</value>
+  </data>
+  <data name="KeySource_Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="KeySource_Ocr" xml:space="preserve">
+    <value>OCR</value>
+  </data>
+  <data name="KeySource_OcrWithFallback" xml:space="preserve">
+    <value>OCR + Settings</value>
+  </data>
+  <data name="GameKey_SelectUp" xml:space="preserve">
+    <value>Select plate up</value>
+  </data>
+  <data name="GameKey_SelectDown" xml:space="preserve">
+    <value>Select plate down</value>
+  </data>
+  <data name="GameKey_MoveLeft" xml:space="preserve">
+    <value>Move left</value>
+  </data>
+  <data name="GameKey_MoveRight" xml:space="preserve">
+    <value>Move right</value>
+  </data>
+  <data name="GameKey_ResetLock" xml:space="preserve">
+    <value>Reset lock</value>
+  </data>
+  <data name="Status_Start" xml:space="preserve">
+    <value>▶ Start</value>
+  </data>
+  <data name="Status_StartTooltip" xml:space="preserve">
+    <value>Starts a session (Manual mode). After clicking you have 5 seconds to switch to the game window.</value>
+  </data>
+  <data name="Status_Abort" xml:space="preserve">
+    <value>■ Abort</value>
+  </data>
+  <data name="Status_Pause" xml:space="preserve">
+    <value>Pause monitoring</value>
+  </data>
+  <data name="Status_Resume" xml:space="preserve">
+    <value>Resume monitoring</value>
+  </data>
+  <data name="Status_TestCapture" xml:space="preserve">
+    <value>Test capture</value>
+  </data>
+  <data name="Status_TestCaptureTooltip" xml:space="preserve">
+    <value>Grabs one frame of the game window and shows what the detector sees. Sends no keys.</value>
+  </data>
+  <data name="Status_OpenLogs" xml:space="preserve">
+    <value>Open logs folder</value>
+  </data>
+  <data name="Status_OpenSnapshots" xml:space="preserve">
+    <value>Open snapshots folder</value>
+  </data>
+  <data name="Status_KeyPresses" xml:space="preserve">
+    <value>Key presses:</value>
+  </data>
+  <data name="Status_LastDetection" xml:space="preserve">
+    <value>Last detection</value>
+  </data>
+  <data name="Status_NoDetection" xml:space="preserve">
+    <value>No detection yet.</value>
+  </data>
+  <data name="Status_LockpicksRemaining" xml:space="preserve">
+    <value>Lockpicks remaining:</value>
+  </data>
+  <data name="Status_DetectionLegend" xml:space="preserve">
+    <value>Rows top to bottom as on screen (1 = bottom plate). Red dot = pin position, gold ring = center (target), frame = selected plate.</value>
+  </data>
+  <data name="Status_Links" xml:space="preserve">
+    <value>Learned links</value>
+  </data>
+  <data name="Status_LinksEmpty" xml:space="preserve">
+    <value>Nothing learned yet.</value>
+  </data>
+  <data name="Status_LinksLeft" xml:space="preserve">
+    <value>Move left</value>
+  </data>
+  <data name="Status_LinksRight" xml:space="preserve">
+    <value>Move right</value>
+  </data>
+  <data name="Status_LinksLegend" xml:space="preserve">
+    <value>Row = moved plate, column = affected plate. +1/−1 = moves with it, · = no effect, ? = unknown, ■ = the plate itself.</value>
+  </data>
+  <data name="Status_Plan" xml:space="preserve">
+    <value>Remaining plan:</value>
+  </data>
+  <data name="Status_Keys" xml:space="preserve">
+    <value>Keys in use</value>
+  </data>
+  <data name="Status_History" xml:space="preserve">
+    <value>Last results</value>
+  </data>
+  <data name="Status_HistoryEmpty" xml:space="preserve">
+    <value>No sessions yet.</value>
+  </data>
+  <data name="Status_Log" xml:space="preserve">
+    <value>Log</value>
+  </data>
+  <data name="Status_ClearLog" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="History_Presses" xml:space="preserve">
+    <value>presses</value>
+  </data>
+  <data name="History_PicksBroken" xml:space="preserve">
+    <value>Lockpicks broken: {0}</value>
+  </data>
+  <data name="Detection_Summary" xml:space="preserve">
+    <value>Plates: {0} · selected: {1} · confidence: {2}</value>
+  </data>
+  <data name="Detection_NotVisible" xml:space="preserve">
+    <value>Minigame not visible.</value>
+  </data>
+  <data name="Links_Unknown" xml:space="preserve">
+    <value>Unknown entries: {0}</value>
+  </data>
+  <data name="Capture_InProgress" xml:space="preserve">
+    <value>Capturing…</value>
+  </data>
+  <data name="Capture_NoFrame" xml:space="preserve">
+    <value>No frame captured — is the game window open and not minimized?</value>
+  </data>
+  <data name="Capture_Result" xml:space="preserve">
+    <value>Frame {0}×{1} · minigame visible: {2} · plates: {3} · confidence: {4}</value>
+  </data>
+  <data name="Capture_Failed" xml:space="preserve">
+    <value>Test capture failed: {0}</value>
+  </data>
+  <data name="StatusBar_Mode" xml:space="preserve">
+    <value>Mode:</value>
+  </data>
+  <data name="StatusBar_GameFound" xml:space="preserve">
+    <value>Game window found</value>
+  </data>
+  <data name="StatusBar_GameNotFound" xml:space="preserve">
+    <value>Game window not found</value>
+  </data>
+  <data name="StatusBar_ElevationWarning" xml:space="preserve">
+    <value>⚠ Game runs as administrator</value>
+  </data>
+  <data name="StatusBar_HotkeysManual" xml:space="preserve">
+    <value>Start: {0} · Abort: {1}</value>
+  </data>
+  <data name="StatusBar_HotkeysAuto" xml:space="preserve">
+    <value>Abort: {0}</value>
+  </data>
+  <data name="Config_Mode" xml:space="preserve">
+    <value>Operating mode</value>
+  </data>
+  <data name="Config_ModeManualHelp" xml:space="preserve">
+    <value>Open the lockpicking minigame in the game and press the start hotkey. The keys below are used.</value>
+  </data>
+  <data name="Config_ModeAutoHelp" xml:space="preserve">
+    <value>The app watches the screen. When the minigame appears, it reads the key hints shown in the game (OCR) and opens the lock by itself. After a lock it waits until the minigame closes.</value>
+  </data>
+  <data name="Config_GameKeys" xml:space="preserve">
+    <value>Minigame keys</value>
+  </data>
+  <data name="Config_GameKeysHelp" xml:space="preserve">
+    <value>Keys of the lockpicking minigame as set in the game. Click a key and press the new one (Esc cancels). In Auto mode they are used when OCR cannot read a key.</value>
+  </data>
+  <data name="Config_ClickToChange" xml:space="preserve">
+    <value>Click, then press a key</value>
+  </data>
+  <data name="Config_PressKey" xml:space="preserve">
+    <value>Press a key…</value>
+  </data>
+  <data name="Config_PressHotkey" xml:space="preserve">
+    <value>Press a combination…</value>
+  </data>
+  <data name="Config_ResetKeys" xml:space="preserve">
+    <value>Reset keys to defaults</value>
+  </data>
+  <data name="Config_DuplicateKey" xml:space="preserve">
+    <value>This key is used for another action.</value>
+  </data>
+  <data name="Config_KeyNotSupported" xml:space="preserve">
+    <value>This key cannot be used.</value>
+  </data>
+  <data name="Config_Hotkeys" xml:space="preserve">
+    <value>Global hotkeys</value>
+  </data>
+  <data name="Config_HotkeysHelp" xml:space="preserve">
+    <value>Work while the game is in front. Modifiers (Ctrl, Alt, Shift, Win) are supported.</value>
+  </data>
+  <data name="Config_StartHotkey" xml:space="preserve">
+    <value>Start (Manual mode)</value>
+  </data>
+  <data name="Config_AbortHotkey" xml:space="preserve">
+    <value>Abort</value>
+  </data>
+  <data name="Config_ResetHotkeys" xml:space="preserve">
+    <value>Reset hotkeys to defaults</value>
+  </data>
+  <data name="Config_HotkeysEqual" xml:space="preserve">
+    <value>Start and Abort must be different.</value>
+  </data>
+  <data name="Config_HotkeyGameKeyConflict" xml:space="preserve">
+    <value>Conflicts with a minigame key.</value>
+  </data>
+  <data name="Config_HotkeyRegisterFailed" xml:space="preserve">
+    <value>Could not register: {0}</value>
+  </data>
+  <data name="Config_Game" xml:space="preserve">
+    <value>Game</value>
+  </data>
+  <data name="Config_CloudStreaming" xml:space="preserve">
+    <value>Cloud streaming (GeForce NOW)</value>
+  </data>
+  <data name="Config_CloudStreamingHelp" xml:space="preserve">
+    <value>Longer waits and more tolerant reading for streamed video (latency, compression).</value>
+  </data>
+  <data name="Config_ProcessPattern" xml:space="preserve">
+    <value>Game process name pattern</value>
+  </data>
+  <data name="Config_ProcessPatternHelp" xml:space="preserve">
+    <value>Process names without .exe, '*' wildcard, alternatives separated by ';'. Default: GeForceNOW;Gothic*</value>
+  </data>
+  <data name="Config_Timings" xml:space="preserve">
+    <value>Timings</value>
+  </data>
+  <data name="Config_KeyHold" xml:space="preserve">
+    <value>Key hold (ms)</value>
+  </data>
+  <data name="Config_MoveDelay" xml:space="preserve">
+    <value>Delay after a move (ms)</value>
+  </data>
+  <data name="Config_StableTimeout" xml:space="preserve">
+    <value>Stable reading timeout (ms)</value>
+  </data>
+  <data name="Config_StableInterval" xml:space="preserve">
+    <value>Stable reading interval (ms)</value>
+  </data>
+  <data name="Config_AutoPoll" xml:space="preserve">
+    <value>Auto mode: screen check interval (ms)</value>
+  </data>
+  <data name="Config_AutoStableFrames" xml:space="preserve">
+    <value>Auto mode: frames before start</value>
+  </data>
+  <data name="Config_MaxReplans" xml:space="preserve">
+    <value>Max re-plans</value>
+  </data>
+  <data name="Config_TimingsHelp" xml:space="preserve">
+    <value>With cloud streaming the app uses at least 600 ms after each move.</value>
+  </data>
+  <data name="Config_Diagnostics" xml:space="preserve">
+    <value>Diagnostics</value>
+  </data>
+  <data name="Config_SaveSnapshots" xml:space="preserve">
+    <value>Save a screenshot and state dump when a session fails</value>
+  </data>
+  <data name="Config_DebugOverlay" xml:space="preserve">
+    <value>Show debug overlay over the game</value>
+  </data>
+  <data name="Config_DebugOverlayHelp" xml:space="preserve">
+    <value>Draws what the detector sees (plates, holes, pins) on top of the game window. Click-through, never takes focus.</value>
+  </data>
+  <data name="Config_VisionProfile" xml:space="preserve">
+    <value>Custom vision profile (optional)</value>
+  </data>
+  <data name="Config_VisionProfileHelp" xml:space="preserve">
+    <value>Empty = built-in vision-profile.json. Applied after restart.</value>
+  </data>
+  <data name="Config_Browse" xml:space="preserve">
+    <value>Browse…</value>
+  </data>
+  <data name="Config_Default" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="Config_Language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Config_SavedAutomatically" xml:space="preserve">
+    <value>Settings are saved automatically.</value>
+  </data>
+  <data name="Language_Auto" xml:space="preserve">
+    <value>Automatic (system)</value>
+  </data>
+  <data name="Language_Polish" xml:space="preserve">
+    <value>Polski</value>
+  </data>
+  <data name="Language_English" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Info_ManualTitle" xml:space="preserve">
+    <value>Manual mode – how to</value>
+  </data>
+  <data name="Info_ManualHowTo" xml:space="preserve">
+    <value>1. In Configuration set the minigame keys exactly as in the game.
+2. In the game, walk up to a lock and open the lockpicking minigame.
+3. Press the start hotkey (default F8) while the game is in front.
+4. Do not touch the keyboard until the lock opens. The abort hotkey (default F9) stops at any time.</value>
+  </data>
+  <data name="Info_AutoTitle" xml:space="preserve">
+    <value>Auto mode – how to</value>
+  </data>
+  <data name="Info_AutoHowTo" xml:space="preserve">
+    <value>1. Select Auto mode in Configuration and keep this app running (it can be minimized to the tray).
+2. Play normally. When you open the lockpicking minigame, the app starts by itself.
+3. The abort hotkey (default F9) stops the session and pauses monitoring; resume it with the button on the Status tab or from the tray menu.</value>
+  </data>
+  <data name="Info_AutoHowItWorks" xml:space="preserve">
+    <value>How it works: the app checks the screen a few times per second. When the minigame panel is visible for a moment, it reads the control hints shown by the game (OCR) to learn the keys, then probes the hidden plate links, computes the shortest solution and presses the keys. After a session — successful or not — it never retries the same lock: it waits until the minigame closes and only then watches for the next one.</value>
+  </data>
+  <data name="Info_TipsTitle" xml:space="preserve">
+    <value>Tips</value>
+  </data>
+  <data name="Info_Tips" xml:space="preserve">
+    <value>• Play in borderless window or fullscreen at 1920×1080 for the best recognition.
+• If the game runs as administrator, run this app as administrator too.
+• Use “Test capture” on the Status tab to check that the minigame is recognized — it sends no keys.
+• Logs and failure snapshots help to diagnose problems (buttons on the Status tab).</value>
+  </data>
+  <data name="Info_AboutTitle" xml:space="preserve">
+    <value>About</value>
+  </data>
+  <data name="Info_Version" xml:space="preserve">
+    <value>version</value>
+  </data>
+  <data name="Info_License" xml:space="preserve">
+    <value>License: MIT. Free and open source software, provided “as is”, without warranty of any kind.</value>
+  </data>
+  <data name="Info_NoModification" xml:space="preserve">
+    <value>The app never modifies the game: it does not touch game files or memory. It only reads the screen and simulates keyboard presses.</value>
+  </data>
+  <data name="Info_Disclaimer" xml:space="preserve">
+    <value>Not affiliated with THQ Nordic, Alkimia Interactive or NVIDIA.</value>
+  </data>
+  <data name="FirstRun_Title" xml:space="preserve">
+    <value>Gothic Lockpicker – important</value>
+  </data>
+  <data name="FirstRun_Body" xml:space="preserve">
+    <value>You can read this warning again at any time on the Information tab.</value>
+  </data>
+  <data name="FirstRun_Accept" xml:space="preserve">
+    <value>I understand</value>
+  </data>
+  <data name="FirstRun_Exit" xml:space="preserve">
+    <value>Exit</value>
+  </data>
+  <data name="Tray_Show" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="Tray_PauseResume" xml:space="preserve">
+    <value>Pause / resume monitoring</value>
+  </data>
+  <data name="Tray_Exit" xml:space="preserve">
+    <value>Exit</value>
+  </data>
+  <data name="Tray_SessionFinished" xml:space="preserve">
+    <value>Lockpicking: {0}</value>
+  </data>
+  <data name="Tray_SessionDetails" xml:space="preserve">
+    <value>{0} key presses in {1} s</value>
+  </data>
+</root>

@@ -1,0 +1,217 @@
+<UserControl x:Class="GothicLockpicker.App.Views.ConfigurationView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:l="clr-namespace:GothicLockpicker.App.Localization"
+             xmlns:vm="clr-namespace:GothicLockpicker.App.ViewModels"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:ConfigurationViewModel}"
+             d:DesignWidth="1000" d:DesignHeight="900">
+    <UserControl.Resources>
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,4,12,4" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="NumberBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Width" Value="90" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Margin" Value="0,3" />
+        </Style>
+        <Style x:Key="CaptureStyle" TargetType="Button" BasedOn="{StaticResource KeyCaptureButton}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsCapturing}" Value="True">
+                    <Setter Property="Background" Value="{StaticResource AccentDarkBrush}" />
+                    <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <Grid Margin="14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0">
+                <!-- Mode -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="{l:Tr Config_Mode}" Style="{StaticResource SectionHeader}" />
+                        <RadioButton GroupName="Mode" IsChecked="{Binding IsManualMode}" FontWeight="SemiBold" Content="{l:Tr Mode_Manual}" />
+                        <TextBlock Text="{l:Tr Config_ModeManualHelp}" Style="{StaticResource MutedText}" Margin="24,0,0,8" />
+                        <RadioButton GroupName="Mode" IsChecked="{Binding IsAutoMode}" FontWeight="SemiBold" Content="{l:Tr Mode_Auto}" />
+                        <TextBlock Text="{l:Tr Config_ModeAutoHelp}" Style="{StaticResource MutedText}" Margin="24,0,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Game keys -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="{l:Tr Config_GameKeys}" Style="{StaticResource SectionHeader}" />
+                        <TextBlock Text="{l:Tr Config_GameKeysHelp}" Style="{StaticResource MutedText}" Margin="0,0,0,8" />
+                        <ItemsControl ItemsSource="{Binding KeyBindings}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:KeyBindingItemViewModel}">
+                                    <StackPanel Margin="0,3">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource CaptureStyle}" Click="OnCaptureGameKey"
+                                                    PreviewKeyDown="OnGameKeyDown" LostKeyboardFocus="OnCaptureLostFocus"
+                                                    ToolTip="{l:Tr Config_ClickToChange}">
+                                                <Grid>
+                                                    <TextBlock Text="{Binding DisplayName}"
+                                                               Visibility="{Binding IsCapturing, Converter={StaticResource InverseBoolToVisibility}}" />
+                                                    <TextBlock Text="{l:Tr Config_PressKey}" Foreground="{StaticResource AccentBrush}"
+                                                               Visibility="{Binding IsCapturing, Converter={StaticResource BoolToVisibility}}" />
+                                                </Grid>
+                                            </Button>
+                                            <TextBlock Style="{StaticResource FieldLabel}">
+                                                <TextBlock.Text>
+                                                    <MultiBinding Converter="{StaticResource LocKey}">
+                                                        <Binding Path="LabelKey" />
+                                                        <Binding Path="Culture" Source="{x:Static l:LocalizationService.Instance}" />
+                                                    </MultiBinding>
+                                                </TextBlock.Text>
+                                            </TextBlock>
+                                        </DockPanel>
+                                        <TextBlock Text="{Binding Error}" Style="{StaticResource ErrorText}" HorizontalAlignment="Right"
+                                                   Visibility="{Binding Error, Converter={StaticResource EmptyToCollapsed}}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button HorizontalAlignment="Left" Margin="0,8,0,0" Command="{Binding ResetKeyBindingsCommand}" Content="{l:Tr Config_ResetKeys}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Hotkeys -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="{l:Tr Config_Hotkeys}" Style="{StaticResource SectionHeader}" />
+                        <TextBlock Text="{l:Tr Config_HotkeysHelp}" Style="{StaticResource MutedText}" Margin="0,0,0,8" />
+                        <ItemsControl ItemsSource="{Binding Hotkeys}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:HotkeyItemViewModel}">
+                                    <StackPanel Margin="0,3">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource CaptureStyle}" Click="OnCaptureHotkey"
+                                                    PreviewKeyDown="OnHotkeyKeyDown" LostKeyboardFocus="OnCaptureLostFocus"
+                                                    ToolTip="{l:Tr Config_ClickToChange}">
+                                                <Grid>
+                                                    <TextBlock Text="{Binding DisplayName}"
+                                                               Visibility="{Binding IsCapturing, Converter={StaticResource InverseBoolToVisibility}}" />
+                                                    <TextBlock Text="{l:Tr Config_PressHotkey}" Foreground="{StaticResource AccentBrush}"
+                                                               Visibility="{Binding IsCapturing, Converter={StaticResource BoolToVisibility}}" />
+                                                </Grid>
+                                            </Button>
+                                            <TextBlock Style="{StaticResource FieldLabel}">
+                                                <TextBlock.Text>
+                                                    <MultiBinding Converter="{StaticResource LocKey}">
+                                                        <Binding Path="LabelKey" />
+                                                        <Binding Path="Culture" Source="{x:Static l:LocalizationService.Instance}" />
+                                                    </MultiBinding>
+                                                </TextBlock.Text>
+                                            </TextBlock>
+                                        </DockPanel>
+                                        <TextBlock Text="{Binding Error}" Style="{StaticResource ErrorText}" HorizontalAlignment="Right"
+                                                   Visibility="{Binding Error, Converter={StaticResource EmptyToCollapsed}}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button HorizontalAlignment="Left" Margin="0,8,0,0" Command="{Binding ResetHotkeysCommand}" Content="{l:Tr Config_ResetHotkeys}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <StackPanel Grid.Column="2">
+                <!-- Game & streaming -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="{l:Tr Config_Game}" Style="{StaticResource SectionHeader}" />
+                        <CheckBox IsChecked="{Binding CloudStreaming}" Content="{l:Tr Config_CloudStreaming}" />
+                        <TextBlock Text="{l:Tr Config_CloudStreamingHelp}" Style="{StaticResource MutedText}" Margin="24,0,0,8" />
+                        <TextBlock Text="{l:Tr Config_ProcessPattern}" Margin="0,4,0,2" />
+                        <TextBox Text="{Binding GameProcessPattern, UpdateSourceTrigger=LostFocus}" />
+                        <TextBlock Text="{l:Tr Config_ProcessPatternHelp}" Style="{StaticResource MutedText}" Margin="0,2,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Timings -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="{l:Tr Config_Timings}" Style="{StaticResource SectionHeader}" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+                                <RowDefinition /><RowDefinition /><RowDefinition />
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Text="{l:Tr Config_KeyHold}" Style="{StaticResource FieldLabel}" />
+                            <TextBox Grid.Row="0" Grid.Column="1" Style="{StaticResource NumberBox}" Text="{Binding KeyHoldMs}" />
+                            <TextBlock Grid.Row="1" Text="{l:Tr Config_MoveDelay}" Style="{StaticResource FieldLabel}" />
+                            <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource NumberBox}" Text="{Binding MoveDelayMs}" />
+                            <TextBlock Grid.Row="2" Text="{l:Tr Config_StableTimeout}" Style="{StaticResource FieldLabel}" />
+                            <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource NumberBox}" Text="{Binding StableReadTimeoutMs}" />
+                            <TextBlock Grid.Row="3" Text="{l:Tr Config_StableInterval}" Style="{StaticResource FieldLabel}" />
+                            <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource NumberBox}" Text="{Binding StableReadIntervalMs}" />
+                            <TextBlock Grid.Row="4" Text="{l:Tr Config_AutoPoll}" Style="{StaticResource FieldLabel}" />
+                            <TextBox Grid.Row="4" Grid.Column="1" Style="{StaticResource NumberBox}" Text="{Binding AutoPollIntervalMs}" />
+                            <TextBlock Grid.Row="5" Text="{l:Tr Config_AutoStableFrames}" Style="{StaticResource FieldLabel}" />
+                            <TextBox Grid.Row="5" Grid.Column="1" Style="{StaticResource NumberBox}" Text="{Binding AutoStableFrames}" />
+                            <TextBlock Grid.Row="6" Text="{l:Tr Config_MaxReplans}" Style="{StaticResource FieldLabel}" />
+                            <TextBox Grid.Row="6" Grid.Column="1" Style="{StaticResource NumberBox}" Text="{Binding MaxReplans}" />
+                        </Grid>
+                        <TextBlock Text="{l:Tr Config_TimingsHelp}" Style="{StaticResource MutedText}" Margin="0,6,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Diagnostics -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="{l:Tr Config_Diagnostics}" Style="{StaticResource SectionHeader}" />
+                        <CheckBox IsChecked="{Binding SaveFailureSnapshots}" Content="{l:Tr Config_SaveSnapshots}" />
+                        <CheckBox IsChecked="{Binding ShowDebugOverlay}" Content="{l:Tr Config_DebugOverlay}" />
+                        <TextBlock Text="{l:Tr Config_DebugOverlayHelp}" Style="{StaticResource MutedText}" Margin="24,0,0,8" />
+                        <TextBlock Text="{l:Tr Config_VisionProfile}" Margin="0,4,0,2" />
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Margin="6,0,0,0" Command="{Binding ClearVisionProfileCommand}" Content="{l:Tr Config_Default}" />
+                            <Button DockPanel.Dock="Right" Margin="6,0,0,0" Command="{Binding BrowseVisionProfileCommand}" Content="{l:Tr Config_Browse}" />
+                            <TextBox Text="{Binding VisionProfilePath, UpdateSourceTrigger=LostFocus}" />
+                        </DockPanel>
+                        <TextBlock Text="{l:Tr Config_VisionProfileHelp}" Style="{StaticResource MutedText}" Margin="0,2,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Language -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="{l:Tr Config_Language}" Style="{StaticResource SectionHeader}" />
+                        <ComboBox ItemsSource="{Binding Languages}" SelectedValuePath="Code" SelectedValue="{Binding Language}" Width="220" HorizontalAlignment="Left">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:LanguageOption}">
+                                    <TextBlock>
+                                        <TextBlock.Text>
+                                            <MultiBinding Converter="{StaticResource LocKey}">
+                                                <Binding Path="LabelKey" />
+                                                <Binding Path="Culture" Source="{x:Static l:LocalizationService.Instance}" />
+                                            </MultiBinding>
+                                        </TextBlock.Text>
+                                    </TextBlock>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Text="{l:Tr Config_SavedAutomatically}" Style="{StaticResource MutedText}" />
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

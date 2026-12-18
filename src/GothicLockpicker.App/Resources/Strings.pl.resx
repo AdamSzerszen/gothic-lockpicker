@@ -1,0 +1,517 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="App_Subtitle" xml:space="preserve">
+    <value>Automatyczne otwieranie zamków w Gothic 1 Remake</value>
+  </data>
+  <data name="Tab_Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Tab_Configuration" xml:space="preserve">
+    <value>Konfiguracja</value>
+  </data>
+  <data name="Tab_Information" xml:space="preserve">
+    <value>Informacje</value>
+  </data>
+  <data name="Common_Yes" xml:space="preserve">
+    <value>tak</value>
+  </data>
+  <data name="Common_No" xml:space="preserve">
+    <value>nie</value>
+  </data>
+  <data name="Mode_Manual" xml:space="preserve">
+    <value>Manualny</value>
+  </data>
+  <data name="Mode_Auto" xml:space="preserve">
+    <value>Automatyczny</value>
+  </data>
+  <data name="Warning_Text" xml:space="preserve">
+    <value>Zapisz grę przed otwieraniem zamka albo miej zapasowe wytrychy — wykrywanie ukrytych powiązań wymaga ruchów próbnych, które mogą nadwyrężyć lub złamać wytrych.</value>
+  </data>
+  <data name="Info_WarningTitle" xml:space="preserve">
+    <value>Zanim zaczniesz</value>
+  </data>
+  <data name="State_Idle" xml:space="preserve">
+    <value>Bezczynny</value>
+  </data>
+  <data name="State_WaitingForGameFocus" xml:space="preserve">
+    <value>Czekam na okno gry…</value>
+  </data>
+  <data name="State_Monitoring" xml:space="preserve">
+    <value>Monitorowanie – w gotowości</value>
+  </data>
+  <data name="State_Running" xml:space="preserve">
+    <value>Otwieranie zamka</value>
+  </data>
+  <data name="State_WaitingForClose" xml:space="preserve">
+    <value>Czekam na zamknięcie minigry</value>
+  </data>
+  <data name="State_Paused" xml:space="preserve">
+    <value>Wstrzymano</value>
+  </data>
+  <data name="Phase_Reading" xml:space="preserve">
+    <value>odczyt zamka</value>
+  </data>
+  <data name="Phase_CalibratingNavigation" xml:space="preserve">
+    <value>kalibracja wyboru płytek</value>
+  </data>
+  <data name="Phase_Probing" xml:space="preserve">
+    <value>badanie ukrytych powiązań</value>
+  </data>
+  <data name="Phase_Solving" xml:space="preserve">
+    <value>obliczanie rozwiązania</value>
+  </data>
+  <data name="Phase_Executing" xml:space="preserve">
+    <value>wykonywanie ruchów</value>
+  </data>
+  <data name="Phase_Replanning" xml:space="preserve">
+    <value>ponowne planowanie</value>
+  </data>
+  <data name="Phase_Done" xml:space="preserve">
+    <value>zakończono</value>
+  </data>
+  <data name="Outcome_Solved" xml:space="preserve">
+    <value>Otwarty</value>
+  </data>
+  <data name="Outcome_NotVisible" xml:space="preserve">
+    <value>Minigra niewidoczna</value>
+  </data>
+  <data name="Outcome_Unsolvable" xml:space="preserve">
+    <value>Nierozwiązywalny</value>
+  </data>
+  <data name="Outcome_Aborted" xml:space="preserve">
+    <value>Przerwano</value>
+  </data>
+  <data name="Outcome_GameNotFocused" xml:space="preserve">
+    <value>Gra nie jest na wierzchu</value>
+  </data>
+  <data name="Outcome_Failed" xml:space="preserve">
+    <value>Niepowodzenie</value>
+  </data>
+  <data name="Outcome_OutOfLockpicks" xml:space="preserve">
+    <value>Brak wytrychów</value>
+  </data>
+  <data name="Notice_GameNotFound" xml:space="preserve">
+    <value>Nie znaleziono okna gry. Uruchom grę (lub GeForce NOW) i sprawdź wzorzec procesu w Konfiguracji.</value>
+  </data>
+  <data name="Notice_BringGameToFront" xml:space="preserve">
+    <value>Przełącz się na okno gry (musi być na wierzchu).</value>
+  </data>
+  <data name="Notice_InputLikelyBlocked" xml:space="preserve">
+    <value>Gra prawdopodobnie działa jako administrator, a ta aplikacja nie — symulowane klawisze zostaną zapewne zablokowane. Uruchom Gothic Lockpicker jako administrator.</value>
+  </data>
+  <data name="Notice_InputBlocked" xml:space="preserve">
+    <value>Windows zablokował symulowane naciśnięcia klawiszy. Gra działa prawdopodobnie jako administrator — uruchom Gothic Lockpicker jako administrator (prawy przycisk → Uruchom jako administrator).</value>
+  </data>
+  <data name="Notice_AlreadyRunning" xml:space="preserve">
+    <value>Sesja już trwa.</value>
+  </data>
+  <data name="Notice_StartOnlyInManualMode" xml:space="preserve">
+    <value>Skrót startu działa tylko w trybie manualnym. W trybie automatycznym aplikacja startuje sama, gdy pojawi się minigra.</value>
+  </data>
+  <data name="Notice_SnapshotSaved" xml:space="preserve">
+    <value>Zapisano zrzut diagnostyczny: {0}</value>
+  </data>
+  <data name="Notice_Aborted" xml:space="preserve">
+    <value>Przerwano.</value>
+  </data>
+  <data name="Notice_SwitchToGame" xml:space="preserve">
+    <value>Przełącz się na okno gry w ciągu 5 sekund…</value>
+  </data>
+  <data name="Notice_OutOfLockpicks" xml:space="preserve">
+    <value>Skończyły się wytrychy.</value>
+  </data>
+  <data name="KeySource_Settings" xml:space="preserve">
+    <value>Ustawienia</value>
+  </data>
+  <data name="KeySource_Ocr" xml:space="preserve">
+    <value>OCR</value>
+  </data>
+  <data name="KeySource_OcrWithFallback" xml:space="preserve">
+    <value>OCR + Ustawienia</value>
+  </data>
+  <data name="GameKey_SelectUp" xml:space="preserve">
+    <value>Wybierz płytkę wyżej</value>
+  </data>
+  <data name="GameKey_SelectDown" xml:space="preserve">
+    <value>Wybierz płytkę niżej</value>
+  </data>
+  <data name="GameKey_MoveLeft" xml:space="preserve">
+    <value>Przesuń w lewo</value>
+  </data>
+  <data name="GameKey_MoveRight" xml:space="preserve">
+    <value>Przesuń w prawo</value>
+  </data>
+  <data name="GameKey_ResetLock" xml:space="preserve">
+    <value>Resetuj zamek</value>
+  </data>
+  <data name="Status_Start" xml:space="preserve">
+    <value>▶ Start</value>
+  </data>
+  <data name="Status_StartTooltip" xml:space="preserve">
+    <value>Uruchamia sesję (tryb manualny). Po kliknięciu masz 5 sekund na przełączenie się do okna gry.</value>
+  </data>
+  <data name="Status_Abort" xml:space="preserve">
+    <value>■ Przerwij</value>
+  </data>
+  <data name="Status_Pause" xml:space="preserve">
+    <value>Wstrzymaj monitorowanie</value>
+  </data>
+  <data name="Status_Resume" xml:space="preserve">
+    <value>Wznów monitorowanie</value>
+  </data>
+  <data name="Status_TestCapture" xml:space="preserve">
+    <value>Test przechwytywania</value>
+  </data>
+  <data name="Status_TestCaptureTooltip" xml:space="preserve">
+    <value>Pobiera jedną klatkę okna gry i pokazuje, co widzi detektor. Nie wysyła żadnych klawiszy.</value>
+  </data>
+  <data name="Status_OpenLogs" xml:space="preserve">
+    <value>Otwórz folder logów</value>
+  </data>
+  <data name="Status_OpenSnapshots" xml:space="preserve">
+    <value>Otwórz folder zrzutów</value>
+  </data>
+  <data name="Status_KeyPresses" xml:space="preserve">
+    <value>Naciśnięcia klawiszy:</value>
+  </data>
+  <data name="Status_LastDetection" xml:space="preserve">
+    <value>Ostatni odczyt</value>
+  </data>
+  <data name="Status_NoDetection" xml:space="preserve">
+    <value>Brak odczytu.</value>
+  </data>
+  <data name="Status_LockpicksRemaining" xml:space="preserve">
+    <value>Pozostałe wytrychy:</value>
+  </data>
+  <data name="Status_DetectionLegend" xml:space="preserve">
+    <value>Wiersze od góry do dołu jak na ekranie (1 = dolna płytka). Czerwona kropka = położenie bolca, złoty okrąg = środek (cel), ramka = wybrana płytka.</value>
+  </data>
+  <data name="Status_Links" xml:space="preserve">
+    <value>Wykryte powiązania</value>
+  </data>
+  <data name="Status_LinksEmpty" xml:space="preserve">
+    <value>Jeszcze nic nie wykryto.</value>
+  </data>
+  <data name="Status_LinksLeft" xml:space="preserve">
+    <value>Ruch w lewo</value>
+  </data>
+  <data name="Status_LinksRight" xml:space="preserve">
+    <value>Ruch w prawo</value>
+  </data>
+  <data name="Status_LinksLegend" xml:space="preserve">
+    <value>Wiersz = przesuwana płytka, kolumna = płytka, na którą wpływa. +1/−1 = przesuwa się razem, · = bez wpływu, ? = nieznane, ■ = ta sama płytka.</value>
+  </data>
+  <data name="Status_Plan" xml:space="preserve">
+    <value>Pozostały plan:</value>
+  </data>
+  <data name="Status_Keys" xml:space="preserve">
+    <value>Używane klawisze</value>
+  </data>
+  <data name="Status_History" xml:space="preserve">
+    <value>Ostatnie wyniki</value>
+  </data>
+  <data name="Status_HistoryEmpty" xml:space="preserve">
+    <value>Brak sesji.</value>
+  </data>
+  <data name="Status_Log" xml:space="preserve">
+    <value>Dziennik</value>
+  </data>
+  <data name="Status_ClearLog" xml:space="preserve">
+    <value>Wyczyść</value>
+  </data>
+  <data name="History_Presses" xml:space="preserve">
+    <value>naciśnięć</value>
+  </data>
+  <data name="History_PicksBroken" xml:space="preserve">
+    <value>Złamane wytrychy: {0}</value>
+  </data>
+  <data name="Detection_Summary" xml:space="preserve">
+    <value>Płytki: {0} · wybrana: {1} · pewność: {2}</value>
+  </data>
+  <data name="Detection_NotVisible" xml:space="preserve">
+    <value>Minigra niewidoczna.</value>
+  </data>
+  <data name="Links_Unknown" xml:space="preserve">
+    <value>Nieznane pola: {0}</value>
+  </data>
+  <data name="Capture_InProgress" xml:space="preserve">
+    <value>Przechwytywanie…</value>
+  </data>
+  <data name="Capture_NoFrame" xml:space="preserve">
+    <value>Nie przechwycono klatki — czy okno gry jest otwarte i nie zminimalizowane?</value>
+  </data>
+  <data name="Capture_Result" xml:space="preserve">
+    <value>Klatka {0}×{1} · minigra widoczna: {2} · płytki: {3} · pewność: {4}</value>
+  </data>
+  <data name="Capture_Failed" xml:space="preserve">
+    <value>Test przechwytywania nie powiódł się: {0}</value>
+  </data>
+  <data name="StatusBar_Mode" xml:space="preserve">
+    <value>Tryb:</value>
+  </data>
+  <data name="StatusBar_GameFound" xml:space="preserve">
+    <value>Znaleziono okno gry</value>
+  </data>
+  <data name="StatusBar_GameNotFound" xml:space="preserve">
+    <value>Nie znaleziono okna gry</value>
+  </data>
+  <data name="StatusBar_ElevationWarning" xml:space="preserve">
+    <value>⚠ Gra działa jako administrator</value>
+  </data>
+  <data name="StatusBar_HotkeysManual" xml:space="preserve">
+    <value>Start: {0} · Przerwij: {1}</value>
+  </data>
+  <data name="StatusBar_HotkeysAuto" xml:space="preserve">
+    <value>Przerwij: {0}</value>
+  </data>
+  <data name="Config_Mode" xml:space="preserve">
+    <value>Tryb pracy</value>
+  </data>
+  <data name="Config_ModeManualHelp" xml:space="preserve">
+    <value>Otwórz minigrę otwierania zamka w grze i wciśnij skrót startu. Używane są klawisze ustawione poniżej.</value>
+  </data>
+  <data name="Config_ModeAutoHelp" xml:space="preserve">
+    <value>Aplikacja obserwuje ekran. Gdy pojawi się minigra, odczytuje z niej podpowiedzi klawiszy (OCR) i sama otwiera zamek. Po każdym zamku czeka, aż minigra zostanie zamknięta.</value>
+  </data>
+  <data name="Config_GameKeys" xml:space="preserve">
+    <value>Klawisze minigry</value>
+  </data>
+  <data name="Config_GameKeysHelp" xml:space="preserve">
+    <value>Klawisze minigry ustawione w grze. Kliknij klawisz i naciśnij nowy (Esc anuluje). W trybie automatycznym są używane, gdy OCR nie odczyta klawisza.</value>
+  </data>
+  <data name="Config_ClickToChange" xml:space="preserve">
+    <value>Kliknij, a potem naciśnij klawisz</value>
+  </data>
+  <data name="Config_PressKey" xml:space="preserve">
+    <value>Naciśnij klawisz…</value>
+  </data>
+  <data name="Config_PressHotkey" xml:space="preserve">
+    <value>Naciśnij kombinację…</value>
+  </data>
+  <data name="Config_ResetKeys" xml:space="preserve">
+    <value>Przywróć domyślne klawisze</value>
+  </data>
+  <data name="Config_DuplicateKey" xml:space="preserve">
+    <value>Ten klawisz jest przypisany do innej akcji.</value>
+  </data>
+  <data name="Config_KeyNotSupported" xml:space="preserve">
+    <value>Tego klawisza nie można użyć.</value>
+  </data>
+  <data name="Config_Hotkeys" xml:space="preserve">
+    <value>Globalne skróty</value>
+  </data>
+  <data name="Config_HotkeysHelp" xml:space="preserve">
+    <value>Działają, gdy gra jest na wierzchu. Obsługiwane są modyfikatory (Ctrl, Alt, Shift, Win).</value>
+  </data>
+  <data name="Config_StartHotkey" xml:space="preserve">
+    <value>Start (tryb manualny)</value>
+  </data>
+  <data name="Config_AbortHotkey" xml:space="preserve">
+    <value>Przerwij</value>
+  </data>
+  <data name="Config_ResetHotkeys" xml:space="preserve">
+    <value>Przywróć domyślne skróty</value>
+  </data>
+  <data name="Config_HotkeysEqual" xml:space="preserve">
+    <value>Start i Przerwij muszą być różne.</value>
+  </data>
+  <data name="Config_HotkeyGameKeyConflict" xml:space="preserve">
+    <value>Koliduje z klawiszem minigry.</value>
+  </data>
+  <data name="Config_HotkeyRegisterFailed" xml:space="preserve">
+    <value>Nie udało się zarejestrować: {0}</value>
+  </data>
+  <data name="Config_Game" xml:space="preserve">
+    <value>Gra</value>
+  </data>
+  <data name="Config_CloudStreaming" xml:space="preserve">
+    <value>Granie w chmurze (GeForce NOW)</value>
+  </data>
+  <data name="Config_CloudStreamingHelp" xml:space="preserve">
+    <value>Dłuższe oczekiwanie i bardziej tolerancyjny odczyt dla obrazu ze streamingu (opóźnienie, kompresja).</value>
+  </data>
+  <data name="Config_ProcessPattern" xml:space="preserve">
+    <value>Wzorzec nazwy procesu gry</value>
+  </data>
+  <data name="Config_ProcessPatternHelp" xml:space="preserve">
+    <value>Nazwy procesów bez .exe, '*' jako symbol wieloznaczny, warianty oddzielone ';'. Domyślnie: GeForceNOW;Gothic*</value>
+  </data>
+  <data name="Config_Timings" xml:space="preserve">
+    <value>Czasy</value>
+  </data>
+  <data name="Config_KeyHold" xml:space="preserve">
+    <value>Przytrzymanie klawisza (ms)</value>
+  </data>
+  <data name="Config_MoveDelay" xml:space="preserve">
+    <value>Opóźnienie po ruchu (ms)</value>
+  </data>
+  <data name="Config_StableTimeout" xml:space="preserve">
+    <value>Limit czasu stabilnego odczytu (ms)</value>
+  </data>
+  <data name="Config_StableInterval" xml:space="preserve">
+    <value>Odstęp odczytów (ms)</value>
+  </data>
+  <data name="Config_AutoPoll" xml:space="preserve">
+    <value>Tryb automatyczny: odstęp sprawdzania ekranu (ms)</value>
+  </data>
+  <data name="Config_AutoStableFrames" xml:space="preserve">
+    <value>Tryb automatyczny: klatki przed startem</value>
+  </data>
+  <data name="Config_MaxReplans" xml:space="preserve">
+    <value>Maks. liczba ponownych planów</value>
+  </data>
+  <data name="Config_TimingsHelp" xml:space="preserve">
+    <value>Przy graniu w chmurze aplikacja czeka po każdym ruchu co najmniej 600 ms.</value>
+  </data>
+  <data name="Config_Diagnostics" xml:space="preserve">
+    <value>Diagnostyka</value>
+  </data>
+  <data name="Config_SaveSnapshots" xml:space="preserve">
+    <value>Zapisuj zrzut ekranu i stan, gdy sesja się nie powiedzie</value>
+  </data>
+  <data name="Config_DebugOverlay" xml:space="preserve">
+    <value>Pokazuj nakładkę diagnostyczną nad grą</value>
+  </data>
+  <data name="Config_DebugOverlayHelp" xml:space="preserve">
+    <value>Rysuje nad oknem gry to, co widzi detektor (płytki, otwory, bolce). Przepuszcza kliknięcia i nigdy nie przejmuje fokusu.</value>
+  </data>
+  <data name="Config_VisionProfile" xml:space="preserve">
+    <value>Własny profil rozpoznawania (opcjonalnie)</value>
+  </data>
+  <data name="Config_VisionProfileHelp" xml:space="preserve">
+    <value>Puste = wbudowany vision-profile.json. Zmiana działa po ponownym uruchomieniu.</value>
+  </data>
+  <data name="Config_Browse" xml:space="preserve">
+    <value>Przeglądaj…</value>
+  </data>
+  <data name="Config_Default" xml:space="preserve">
+    <value>Domyślny</value>
+  </data>
+  <data name="Config_Language" xml:space="preserve">
+    <value>Język</value>
+  </data>
+  <data name="Config_SavedAutomatically" xml:space="preserve">
+    <value>Ustawienia są zapisywane automatycznie.</value>
+  </data>
+  <data name="Language_Auto" xml:space="preserve">
+    <value>Automatyczny (systemowy)</value>
+  </data>
+  <data name="Language_Polish" xml:space="preserve">
+    <value>Polski</value>
+  </data>
+  <data name="Language_English" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Info_ManualTitle" xml:space="preserve">
+    <value>Tryb manualny – jak używać</value>
+  </data>
+  <data name="Info_ManualHowTo" xml:space="preserve">
+    <value>1. W Konfiguracji ustaw klawisze minigry dokładnie tak jak w grze.
+2. W grze podejdź do zamka i otwórz minigrę otwierania zamka.
+3. Wciśnij skrót startu (domyślnie F8), gdy gra jest na wierzchu.
+4. Nie dotykaj klawiatury, aż zamek się otworzy. Skrót przerwania (domyślnie F9) zatrzymuje w każdej chwili.</value>
+  </data>
+  <data name="Info_AutoTitle" xml:space="preserve">
+    <value>Tryb automatyczny – jak używać</value>
+  </data>
+  <data name="Info_AutoHowTo" xml:space="preserve">
+    <value>1. Wybierz tryb automatyczny w Konfiguracji i pozostaw aplikację uruchomioną (może być zminimalizowana do zasobnika).
+2. Graj normalnie. Gdy otworzysz minigrę otwierania zamka, aplikacja zacznie sama.
+3. Skrót przerwania (domyślnie F9) zatrzymuje sesję i wstrzymuje monitorowanie; wznowisz je przyciskiem w zakładce Status lub z menu w zasobniku.</value>
+  </data>
+  <data name="Info_AutoHowItWorks" xml:space="preserve">
+    <value>Jak to działa: aplikacja kilka razy na sekundę sprawdza ekran. Gdy panel minigry jest widoczny przez chwilę, odczytuje podpowiedzi sterowania wyświetlane przez grę (OCR), aby poznać klawisze, następnie bada ukryte powiązania płytek, oblicza najkrótsze rozwiązanie i wciska klawisze. Po zakończonej sesji — udanej lub nie — nigdy nie ponawia próby na tym samym zamku: czeka, aż minigra zostanie zamknięta, i dopiero wtedy wypatruje następnej.</value>
+  </data>
+  <data name="Info_TipsTitle" xml:space="preserve">
+    <value>Wskazówki</value>
+  </data>
+  <data name="Info_Tips" xml:space="preserve">
+    <value>• Najlepsze rozpoznawanie: okno bez ramki lub pełny ekran w 1920×1080.
+• Jeśli gra działa jako administrator, uruchom tę aplikację również jako administrator.
+• Użyj „Test przechwytywania” w zakładce Status, aby sprawdzić, czy minigra jest rozpoznawana — nie wysyła on żadnych klawiszy.
+• Logi i zrzuty z nieudanych sesji pomagają w diagnozie problemów (przyciski w zakładce Status).</value>
+  </data>
+  <data name="Info_AboutTitle" xml:space="preserve">
+    <value>O programie</value>
+  </data>
+  <data name="Info_Version" xml:space="preserve">
+    <value>wersja</value>
+  </data>
+  <data name="Info_License" xml:space="preserve">
+    <value>Licencja: MIT. Wolne i otwarte oprogramowanie, dostarczane „tak jak jest”, bez jakiejkolwiek gwarancji.</value>
+  </data>
+  <data name="Info_NoModification" xml:space="preserve">
+    <value>Aplikacja nigdy nie modyfikuje gry: nie zmienia plików ani pamięci gry. Jedynie odczytuje obraz ekranu i symuluje naciśnięcia klawiszy.</value>
+  </data>
+  <data name="Info_Disclaimer" xml:space="preserve">
+    <value>Projekt niezwiązany z THQ Nordic, Alkimia Interactive ani NVIDIA.</value>
+  </data>
+  <data name="FirstRun_Title" xml:space="preserve">
+    <value>Gothic Lockpicker – ważne</value>
+  </data>
+  <data name="FirstRun_Body" xml:space="preserve">
+    <value>To ostrzeżenie możesz przeczytać ponownie w zakładce Informacje.</value>
+  </data>
+  <data name="FirstRun_Accept" xml:space="preserve">
+    <value>Rozumiem</value>
+  </data>
+  <data name="FirstRun_Exit" xml:space="preserve">
+    <value>Zakończ</value>
+  </data>
+  <data name="Tray_Show" xml:space="preserve">
+    <value>Pokaż</value>
+  </data>
+  <data name="Tray_PauseResume" xml:space="preserve">
+    <value>Wstrzymaj / wznów monitorowanie</value>
+  </data>
+  <data name="Tray_Exit" xml:space="preserve">
+    <value>Zakończ</value>
+  </data>
+  <data name="Tray_SessionFinished" xml:space="preserve">
+    <value>Otwieranie zamka: {0}</value>
+  </data>
+  <data name="Tray_SessionDetails" xml:space="preserve">
+    <value>{0} naciśnięć klawiszy w {1} s</value>
+  </data>
+</root>

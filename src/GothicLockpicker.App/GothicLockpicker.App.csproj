@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>$(WindowsTfm)</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>GothicLockpicker</AssemblyName>
+    <RootNamespace>GothicLockpicker.App</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <Product>Gothic Lockpicker</Product>
+    <Description>Automatic lockpicking helper for Gothic 1 Remake.</Description>
+    <Copyright>MIT License</Copyright>
+    <!-- Only neutral (English) and Polish satellite resources. -->
+    <SatelliteResourceLanguages>en;pl</SatelliteResourceLanguages>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <!-- Single-file publish: native DLLs (OpenCvSharpExtern etc.) are bundled and extracted on first start;
+       vision-profile.json and the template images stay next to the exe (they are user-tunable content). -->
+  <PropertyGroup Condition="'$(PublishSingleFile)' == 'true'">
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="GothicLockpicker.App.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GothicLockpicker.Core\GothicLockpicker.Core.csproj" />
+    <ProjectReference Include="..\GothicLockpicker.Vision\GothicLockpicker.Vision.csproj" />
+    <ProjectReference Include="..\GothicLockpicker.Input\GothicLockpicker.Input.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="H.NotifyIcon.Wpf" Version="2.4.1" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
+    <PackageReference Include="Serilog.Extensions.Hosting" Version="11.0.1" />
+    <PackageReference Include="Serilog.Sinks.File" Version="8.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Resources\Strings.resx (neutral = English) and Strings.pl.resx are compiled to
+         GothicLockpicker.App.Resources.Strings.resources (+ pl satellite assembly) by default. -->
+    <Resource Include="Assets\app.ico" />
+  </ItemGroup>
+</Project>
