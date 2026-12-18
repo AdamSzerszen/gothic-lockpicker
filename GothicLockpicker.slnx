@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GothicLockpicker.App/GothicLockpicker.App.csproj" />
+    <Project Path="src/GothicLockpicker.Core/GothicLockpicker.Core.csproj" />
+    <Project Path="src/GothicLockpicker.Input/GothicLockpicker.Input.csproj" />
+    <Project Path="src/GothicLockpicker.Vision/GothicLockpicker.Vision.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/GothicLockpicker.App.Tests/GothicLockpicker.App.Tests.csproj" />
+    <Project Path="tests/GothicLockpicker.Core.Tests/GothicLockpicker.Core.Tests.csproj" />
+    <Project Path="tests/GothicLockpicker.Input.Tests/GothicLockpicker.Input.Tests.csproj" />
+    <Project Path="tests/GothicLockpicker.Vision.Tests/GothicLockpicker.Vision.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/GothicLockpicker.Lab/GothicLockpicker.Lab.csproj" />
+  </Folder>
+</Solution>

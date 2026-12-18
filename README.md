@@ -1,0 +1,42 @@
+# Gothic Lockpicker
+
+Automatyczne otwieranie zamków w **Gothic 1 Remake**: aplikacja rozpoznaje minigrę na ekranie, wykrywa ukryte powiązania między płytkami, liczy optymalne rozwiązanie i sama wciska klawisze.
+*Automatic lock opener for **Gothic 1 Remake**: reads the lockpicking minigame from the screen, discovers the hidden plate links, computes an optimal solution and presses the keys for you.*
+
+> ⚠️ **Zapisz grę przed otwieraniem zamka albo miej zapas wytrychów.** Wykrywanie powiązań wymaga ruchów próbnych, które w rzadkich przypadkach mogą nadwyrężyć wytrych.
+> *Save the game before picking or carry spare lockpicks — discovering links needs probe moves that may occasionally strain a pick.*
+
+Aplikacja nie modyfikuje plików ani pamięci gry — działa wyłącznie przez obraz ekranu i symulację klawiatury.
+*The app does not modify game files or memory — it only uses screen capture and simulated key presses.*
+
+## Tryby / Modes
+
+| Tryb | Działanie |
+|---|---|
+| **Manualny / Manual** | Otwórz minigrę i wciśnij **F8**. Klawisze minigry ustawiasz w zakładce *Konfiguracja*. / Open the minigame and press **F8**; keys are configured in *Settings*. |
+| **Auto** | Aplikacja obserwuje ekran; gdy pojawi się minigra, odczytuje z niej klawisze (OCR) i sama otwiera zamek. / The app watches the screen; when the minigame appears it reads the key hints (OCR) and opens the lock. |
+
+**F9** przerywa w każdej chwili. / **F9** aborts at any time.
+
+## Wymagania / Requirements
+- Windows 10 2004+ / Windows 11, x64
+- Gra w trybie okna bez ramki lub pełnoekranowym / game in borderless or fullscreen mode
+- Jeśli gra działa jako administrator, uruchom aplikację jako administrator / if the game runs elevated, run the app elevated too
+
+## Budowanie / Building
+```
+dotnet build GothicLockpicker.slnx
+dotnet test GothicLockpicker.slnx
+dotnet publish src/GothicLockpicker.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish
+```
+
+## Struktura / Layout
+- `src/GothicLockpicker.Core` – model zamka, solver, sesja, tryb Auto, symulator
+- `src/GothicLockpicker.Vision` – przechwytywanie ekranu, rozpoznawanie minigry, OCR podpowiedzi klawiszy
+- `src/GothicLockpicker.Input` – SendInput (scan code'y), globalne skróty, okno gry
+- `src/GothicLockpicker.App` – aplikacja WPF (PL/EN)
+- `tools/GothicLockpicker.Lab` – narzędzie konsolowe do strojenia rozpoznawania
+- `testdata/` – zrzuty ekranu z etykietami do testów regresyjnych
+
+## Licencja / License
+MIT
