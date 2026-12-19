@@ -15,17 +15,18 @@ on:
 permissions:
   contents: read
 
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+defaults:
+  run:
+    shell: pwsh
+
 jobs:
-  build:
+  test:
     runs-on: windows-latest
     timeout-minutes: 30
-    env:
-      VERSION: ${{ inputs.version || format('0.0.0-ci.{0}', github.run_number) }}
-      DOTNET_NOLOGO: true
-      DOTNET_CLI_TELEMETRY_OPTOUT: true
-    defaults:
-      run:
-        shell: pwsh
     steps:
       - uses: actions/checkout@v7
 
@@ -35,7 +36,7 @@ jobs:
 
       # -m:1: parallel builds race on the WPF generated files (*.g.cs) of the App project.
       - name: Build
-        run: dotnet build GothicLockpicker.slnx -c Release -m:1 "-p:Version=$env:VERSION"
+        run: dotnet build GothicLockpicker.slnx -c Release -m:1
 
       - name: Test
         run: dotnet test GothicLockpicker.slnx -c Release --no-build --logger trx --results-directory TestResults
@@ -46,6 +47,18 @@ jobs:
         with:
           name: test-results
           path: TestResults
+
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ inputs.version || format('0.0.0-ci.{0}', github.run_number) }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
 
       - name: Publish
         run: |
