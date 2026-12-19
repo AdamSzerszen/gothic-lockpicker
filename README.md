@@ -1,5 +1,7 @@
 # Gothic Lockpicker
 
+[![CI](https://github.com/AdamSzerszen/gothic-lockpicker/actions/workflows/ci.yml/badge.svg)](https://github.com/AdamSzerszen/gothic-lockpicker/actions/workflows/ci.yml)
+
 Automatyczne otwieranie zamków w **Gothic 1 Remake**: aplikacja rozpoznaje minigrę na ekranie, wykrywa ukryte powiązania między płytkami, liczy optymalne rozwiązanie i sama wciska klawisze.
 *Automatic lock opener for **Gothic 1 Remake**: reads the lockpicking minigame from the screen, discovers the hidden plate links, computes an optimal solution and presses the keys for you.*
 
@@ -8,6 +10,10 @@ Automatyczne otwieranie zamków w **Gothic 1 Remake**: aplikacja rozpoznaje mini
 
 Aplikacja nie modyfikuje plików ani pamięci gry — działa wyłącznie przez obraz ekranu i symulację klawiatury.
 *The app does not modify game files or memory — it only uses screen capture and simulated key presses.*
+
+## Pobieranie / Download
+Pobierz plik zip z **[najnowszego wydania](https://github.com/AdamSzerszen/gothic-lockpicker/releases/latest)**, rozpakuj go i uruchom `GothicLockpicker.exe`. Nie trzeba instalować .NET. Plik nie jest podpisany cyfrowo, więc Windows SmartScreen może pokazać ostrzeżenie.
+*Download the zip from the **[latest release](https://github.com/AdamSzerszen/gothic-lockpicker/releases/latest)**, unpack it and run `GothicLockpicker.exe`. No .NET installation needed. The exe is not code-signed, so Windows SmartScreen may show a warning.*
 
 ## Tryby / Modes
 
@@ -28,6 +34,14 @@ Aplikacja nie modyfikuje plików ani pamięci gry — działa wyłącznie przez 
 dotnet build GothicLockpicker.slnx
 dotnet test GothicLockpicker.slnx
 dotnet publish src/GothicLockpicker.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish
+```
+
+## Wydawanie wersji / Releasing
+Wypchnij tag albo użyj *Actions → Release → Run workflow*. GitHub Actions zbuduje, przetestuje i opublikuje paczkę.
+*Push a tag or use Actions → Release → Run workflow. GitHub Actions builds, tests and publishes the package.*
+```
+git tag v0.2.0
+git push origin v0.2.0
 ```
 
 ## Struktura / Layout

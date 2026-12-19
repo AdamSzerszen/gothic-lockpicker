@@ -1,0 +1,90 @@
+name: Release
+
+# Two ways to release:
+#  - push a tag:  git tag v0.2.0 && git push origin v0.2.0
+#  - Actions -> Release -> Run workflow, and enter the version (the tag is created on main)
+# A version with a suffix (0.2.0-beta.1) becomes a pre-release.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version, e.g. 0.2.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - id: version
+        env:
+          RAW: ${{ inputs.version || github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version="${RAW#v}"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$ ]]; then
+            echo "::error::'$RAW' is not a valid version (expected e.g. 0.2.0 or 0.2.0-beta.1)"; exit 1
+          fi
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+              echo "::error::Run the release from the main branch"; exit 1
+            fi
+            if gh api "repos/$GH_REPO/git/ref/tags/v$version" --silent 2>/dev/null; then
+              echo "::error::Tag v$version already exists"; exit 1
+            fi
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    uses: ./.github/workflows/ci.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+
+  release:
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+          path: package
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: package/*.zip
+
+      - name: Create the GitHub release
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cat > notes.md <<NOTES
+          ### Instalacja / Installation
+          1. Pobierz i rozpakuj \`GothicLockpicker-$VERSION-win-x64.zip\`. / Download and unpack \`GothicLockpicker-$VERSION-win-x64.zip\`.
+          2. Uruchom \`GothicLockpicker.exe\`; folder \`templates\` i plik \`vision-profile.json\` muszą leżeć obok. / Run \`GothicLockpicker.exe\`; keep \`templates\` and \`vision-profile.json\` next to it.
+
+          Nie trzeba instalować .NET. Plik exe nie jest podpisany cyfrowo, więc Windows SmartScreen może pokazać ostrzeżenie. / No .NET installation needed. The exe is not code-signed, so Windows SmartScreen may show a warning.
+          NOTES
+          flags=()
+          if [[ "$VERSION" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "v$VERSION" package/* --target "$GITHUB_SHA" --title "Gothic Lockpicker $VERSION" \
+            --notes-file notes.md --generate-notes "${flags[@]}"

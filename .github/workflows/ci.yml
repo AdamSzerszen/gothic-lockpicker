@@ -1,0 +1,91 @@
+name: CI
+
+# Builds, tests and packages the app. release.yml calls this workflow too, so a release is built exactly like every commit.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+    inputs:
+      version:
+        description: Version without the leading "v"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ inputs.version || format('0.0.0-ci.{0}', github.run_number) }}
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      # -m:1: parallel builds race on the WPF generated files (*.g.cs) of the App project.
+      - name: Build
+        run: dotnet build GothicLockpicker.slnx -c Release -m:1 "-p:Version=$env:VERSION"
+
+      - name: Test
+        run: dotnet test GothicLockpicker.slnx -c Release --no-build --logger trx --results-directory TestResults
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: TestResults
+
+      - name: Publish
+        run: |
+          $dir = "artifacts/GothicLockpicker"
+          dotnet publish src/GothicLockpicker.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true "-p:Version=$env:VERSION" -o $dir
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Remove-Item "$dir/*.pdb" -ErrorAction Ignore
+          Copy-Item LICENSE, README.md $dir
+          foreach ($f in "GothicLockpicker.exe", "vision-profile.json", "templates/ui", "templates/keys", "templates/digits") {
+            if (-not (Test-Path "$dir/$f")) { throw "Missing in the package: $f" }
+          }
+
+      - name: Smoke test (the packaged exe starts and reports its version)
+        run: |
+          $p = Start-Process "artifacts/GothicLockpicker/GothicLockpicker.exe" -PassThru
+          $expected = "Gothic Lockpicker $env:VERSION starting"
+          $logs = "$env:LOCALAPPDATA/GothicLockpicker/logs/*.log"
+          $started = $false
+          for ($i = 0; $i -lt 60 -and -not $started -and -not $p.HasExited; $i++) {
+            Start-Sleep -Seconds 1
+            $started = [bool](Select-String -Path $logs -SimpleMatch $expected -ErrorAction Ignore)
+          }
+          # Still alive a moment later = no crash while the window is being created.
+          $crashed = $p.WaitForExit(5000)
+          Get-Content $logs -ErrorAction Ignore
+          if (-not $crashed) { $p.Kill(); $p.WaitForExit() }
+          if ($crashed) { throw "The app exited during startup (code $($p.ExitCode))." }
+          if (-not $started) { throw "Not found in the log: $expected" }
+
+      - name: Pack
+        run: |
+          $zip = "GothicLockpicker-$env:VERSION-win-x64.zip"
+          Compress-Archive -Path artifacts/GothicLockpicker -DestinationPath "artifacts/$zip"
+          $hash = (Get-FileHash "artifacts/$zip" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $zip" | Set-Content "artifacts/$zip.sha256"
+
+      - name: Upload package
+        uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: artifacts/*.zip*
+          if-no-files-found: error
+          retention-days: 14
