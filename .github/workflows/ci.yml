@@ -79,11 +79,11 @@ jobs:
           $started = $false
           for ($i = 0; $i -lt 60 -and -not $started -and -not $p.HasExited; $i++) {
             Start-Sleep -Seconds 1
-            $started = [bool](Select-String -Path $logs -SimpleMatch $expected -ErrorAction Ignore)
+            $started = (Test-Path $logs) -and [bool](Select-String -Path $logs -SimpleMatch $expected)
           }
           # Still alive a moment later = no crash while the window is being created.
           $crashed = $p.WaitForExit(5000)
-          Get-Content $logs -ErrorAction Ignore
+          if (Test-Path $logs) { Get-Content $logs }
           if (-not $crashed) { $p.Kill(); $p.WaitForExit() }
           if ($crashed) { throw "The app exited during startup (code $($p.ExitCode))." }
           if (-not $started) { throw "Not found in the log: $expected" }
