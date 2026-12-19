@@ -84,6 +84,9 @@ public sealed class KeyHintReader : IKeyHintReader
             var full = Parser.Parse(fullLines);
             if (full.Keys.Count == 0)
                 return hints;
+            // A complete, contradiction-free reading beats a partial one: filling its gaps could assign one key twice.
+            if (full.IsComplete)
+                return full with { Confidence = Math.Round(full.Confidence * 0.9, 3), RawText = $"{hints.RawText} || {full.RawText}" };
 
             // ROI results win; the full-frame pass only fills gaps (slightly less trusted).
             var merged = new Dictionary<GameKey, KeyBinding>(hints.Keys);

@@ -48,6 +48,11 @@ public sealed record KeyBindingSet
             result = result.With(key, binding);
         return result;
     }
+
+    /// <summary>True when one physical key is bound to two different actions (the lock cannot be operated like that).</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool HasDuplicateKeys => new[] { SelectUp, SelectDown, MoveLeft, MoveRight, ResetLock }
+        .GroupBy(b => (b.ScanCode, b.Extended)).Any(g => g.Count() > 1);
 }
 
 /// <summary>Key bindings read from the on-screen control hints of the minigame (Auto mode).</summary>
@@ -57,7 +62,11 @@ public sealed record KeyBindingSet
 public sealed record KeyHints(IReadOnlyDictionary<GameKey, KeyBinding> Keys, double Confidence, string RawText)
 {
     public static KeyHints Empty { get; } = new(new Dictionary<GameKey, KeyBinding>(), 0, string.Empty);
-    public bool IsComplete => Keys.ContainsKey(GameKey.SelectUp) && Keys.ContainsKey(GameKey.SelectDown)
+    /// <summary>One physical key was read for two different actions: at least one of them is a misreading.</summary>
+    public bool HasDuplicateKeys => Keys.Values.GroupBy(b => (b.ScanCode, b.Extended)).Any(g => g.Count() > 1);
+
+    /// <summary>All four movement keys were read, without contradictions.</summary>
+    public bool IsComplete => !HasDuplicateKeys && Keys.ContainsKey(GameKey.SelectUp) && Keys.ContainsKey(GameKey.SelectDown)
                               && Keys.ContainsKey(GameKey.MoveLeft) && Keys.ContainsKey(GameKey.MoveRight);
 }
 

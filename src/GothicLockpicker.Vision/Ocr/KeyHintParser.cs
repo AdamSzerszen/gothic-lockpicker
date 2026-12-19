@@ -82,7 +82,7 @@ public sealed class KeyHintParser
         var movement = new[] { GameKey.SelectUp, GameKey.SelectDown, GameKey.MoveLeft, GameKey.MoveRight }.Count(keys.ContainsKey);
         var confidence = movement / 4.0 * 0.8 + (keys.ContainsKey(GameKey.ResetLock) ? 0.2 : 0);
         // The same physical key for two different actions is suspicious.
-        if (keys.Values.GroupBy(b => (b.ScanCode, b.Extended)).Any(g => g.Count() > 1))
+        if (new KeyHints(keys, 0, string.Empty).HasDuplicateKeys)
             confidence *= 0.5;
         return confidence;
     }

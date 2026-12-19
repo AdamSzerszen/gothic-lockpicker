@@ -221,6 +221,7 @@ public sealed class AutoModeController : IDisposable
         }
 
         var lowConfidence = hints.Confidence < MinHintConfidence;
+        var contradictory = false;
         KeyBindingSet bindings;
         if (lowConfidence && IgnoreLowConfidenceHints)
         {
@@ -237,9 +238,16 @@ public sealed class AutoModeController : IDisposable
                 _log.LogWarning("Key hints incomplete; using configured bindings for: {Missing}. OCR: {Raw}", string.Join(", ", missing), hints.RawText);
             }
             bindings = fallback.MergedWith(hints);
+            if (bindings.HasDuplicateKeys && !fallback.HasDuplicateKeys)
+            {
+                // E.g. an unreadable "W/S" made the label "Select" take the A/D of the next hint.
+                _log.LogWarning("Key hints contradict each other or the configured bindings (one key for two actions); using the configured bindings. OCR: {Raw}", hints.RawText);
+                bindings = fallback;
+                contradictory = true;
+            }
         }
 
-        var usedFallback = (lowConfidence && IgnoreLowConfidenceHints) || !hints.IsComplete || !hints.Keys.ContainsKey(GameKey.ResetLock);
+        var usedFallback = contradictory || (lowConfidence && IgnoreLowConfidenceHints) || !hints.IsComplete || !hints.Keys.ContainsKey(GameKey.ResetLock);
         _log.LogInformation("Keys: up={Up} down={Down} left={Left} right={Right} reset={Reset}.",
             bindings.SelectUp, bindings.SelectDown, bindings.MoveLeft, bindings.MoveRight, bindings.ResetLock);
         try { KeysResolved?.Invoke(this, new KeysResolvedEventArgs(bindings, hints, usedFallback)); }

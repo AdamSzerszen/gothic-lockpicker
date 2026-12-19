@@ -221,6 +221,28 @@ public class AutoModeControllerTests
         await SettleAsync(c);
     }
 
+    [Theory]
+    [InlineData(true)]  // A/D read for both actions
+    [InlineData(false)] // A/D read only for the selection: collides with the configured move keys
+    public async Task ContradictoryHints_UseFallback(bool complete)
+    {
+        KeyBinding a = new("A", 0x1E), d = new("D", 0x20);
+        var read = new Dictionary<GameKey, KeyBinding> { [GameKey.SelectUp] = a, [GameKey.SelectDown] = d };
+        if (complete) (read[GameKey.MoveLeft], read[GameKey.MoveRight]) = (a, d);
+        var hints = new KeyHints(read, 0.9, "?? Select A/D Move");
+        Assert.False(hints.IsComplete);
+        var (c, w, _, r) = Create(hints);
+        KeysResolvedEventArgs? keys = null;
+        c.KeysResolved += (_, e) => keys = e;
+        c.Start();
+        w.Appear();
+        await WaitForAsync(() => r.Calls.Count == 1);
+        Assert.Equal(Fallback, r.Calls[0]);
+        Assert.True(keys!.UsedFallback);
+        r.Complete(SessionOutcome.Solved);
+        await SettleAsync(c);
+    }
+
     [Fact]
     public async Task HintReaderFailure_UsesFallback()
     {
