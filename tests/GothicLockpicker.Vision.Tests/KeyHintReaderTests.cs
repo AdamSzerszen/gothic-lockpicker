@@ -3,25 +3,34 @@ using GothicLockpicker.Vision.Capture;
 using GothicLockpicker.Vision.Ocr;
 using GothicLockpicker.Vision.Synthetic;
 using OpenCvSharp;
+using Windows.Globalization;
+using Windows.Media.Ocr;
 
 namespace GothicLockpicker.Vision.Tests;
 
-/// <summary>Integration tests over Windows.Media.Ocr; they pass trivially when no OCR language is installed.</summary>
+/// <summary>Integration tests over Windows.Media.Ocr; they pass trivially when the OCR language is not installed.</summary>
 public class KeyHintReaderTests
 {
-    private static bool OcrAvailable => WindowsOcr.CreateEngine() is not null;
+    private static readonly IReadOnlyList<SyntheticHint> EnglishHints =
+        [new(["W", "S"], "Select"), new(["A", "D"], "Move"), new(["R"], "Reset")];
 
+    // Hints in the recognizer's own language: an English recognizer misreads Polish letters (GitHub runners have only en-US).
     [Theory]
-    [InlineData(1920, 1080)]
-    [InlineData(2560, 1440)]
-    [InlineData(1280, 720)]
-    public async Task Reads_Synthetic_Plain_Hints(int w, int h)
+    [InlineData("pl", 1920, 1080)]
+    [InlineData("pl", 2560, 1440)]
+    [InlineData("pl", 1280, 720)]
+    [InlineData("en-US", 1920, 1080)]
+    [InlineData("en-US", 2560, 1440)]
+    [InlineData("en-US", 1280, 720)]
+    public async Task Reads_Synthetic_Plain_Hints(string language, int w, int h)
     {
-        if (!OcrAvailable)
+        if (!OcrEngine.IsLanguageSupported(new Language(language)))
             return;
-        using var frame = SyntheticLockRenderer.Render(new SyntheticLockOptions { Width = w, Height = h });
+        var hintLabels = language == "pl" ? SyntheticLockOptions.DefaultHints : EnglishHints;
+        using var frame = SyntheticLockRenderer.Render(new SyntheticLockOptions { Width = w, Height = h, Hints = hintLabels });
         using var source = new InMemoryFrameSource(frame);
-        var reader = new KeyHintReader(source, Synth.Profile, new FakeKeyNameResolver());
+        var profile = Synth.Profile with { Hints = Synth.Profile.Hints with { OcrLanguages = [language] } };
+        var reader = new KeyHintReader(source, profile, new FakeKeyNameResolver());
         var hints = await reader.ReadAsync(CancellationToken.None);
         Assert.True(hints.IsComplete, hints.RawText);
         Assert.Equal(FakeKeyNameResolver.Key("W"), hints.Keys[GameKey.SelectUp]);
