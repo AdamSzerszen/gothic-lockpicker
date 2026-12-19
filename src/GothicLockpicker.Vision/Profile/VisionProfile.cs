@@ -251,8 +251,13 @@ public sealed record PerspectiveSettings
     /// <summary>Pin blob area limits (reference px^2).</summary>
     public double PinMinArea { get; init; } = 20;
     public double PinMaxArea { get; init; } = 500;
-    /// <summary>Pins of the stacked plates lie on one line: max distance (ref px) of a pin from that line.</summary>
+    /// <summary>Pins of the stacked plates form one evenly spaced row: tolerance (ref px) of a pin's place in that row.</summary>
     public double PinChainTolerance { get; init; } = 10;
+    /// <summary>Distance (ref px) between the pins of neighbouring plates, and its relative tolerance.</summary>
+    public double PinSpacing { get; init; } = 36;
+    public double PinSpacingTolerance { get; init; } = 0.3;
+    /// <summary>Blobs paler than this fraction of the pins' median saturation are rust, not pins.</summary>
+    public double PinMinRelativeSaturation { get; init; } = 0.8;
     /// <summary>Fraction of red pixels in a pin blob for "red cap".</summary>
     public double RedCapFraction { get; init; } = 0.12;
     /// <summary>Hole blobs: black-hat (local darkness) kernel (ref px), threshold, max brightness, area limits (ref px^2), max elongation.</summary>

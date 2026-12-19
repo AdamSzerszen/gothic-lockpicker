@@ -122,7 +122,7 @@ public sealed class PerspectiveLockDetector : ILockDetector
 
     // ------------------------------------------------------------------ data
 
-    internal sealed record Blob(Point2d Center, Point2d Bottom, double Area, bool Red, Rect Box);
+    internal sealed record Blob(Point2d Center, Point2d Bottom, double Area, bool Red, Rect Box, double Saturation);
 
     internal sealed record Hole(Point2d Center, double Area);
 
@@ -169,7 +169,7 @@ public sealed class PerspectiveLockDetector : ILockDetector
         Dump("work", work);
 
         var rawPins = FindPins(hsv, k);
-        var pins = FilterPinChain(rawPins, k);
+        var pins = FindPinRow(rawPins, k);
         var holes = FindHoles(v, k);
         var diag = new StringBuilder();
         diag.Append(CultureInfo.InvariantCulture, $"pins={pins.Count}{(rawPins.Count != pins.Count ? $"(of {rawPins.Count})" : "")} holes={holes.Count}");
@@ -190,6 +190,10 @@ public sealed class PerspectiveLockDetector : ILockDetector
             Count(pl, v, k);
             pl.Tint = MeasureTint(work, pl);
         }
+
+        RemoveFalseEnds(plates, holes, k);
+        if (plates.Count < Math.Max(1, P.MinPlates))
+            return NotVisible($"{diag} → only {plates.Count} pins with a bar");
 
         // Front (index 0) = lower-left = largest perpendicular offset n = -sin*x + cos*y.
         foreach (var pl in plates)
@@ -229,8 +233,11 @@ public sealed class PerspectiveLockDetector : ILockDetector
             var nn = plates.Select(pl => pl.SortKey).OrderBy(x => x).ToList();
             var gaps = nn.Zip(nn.Skip(1), (a, b) => b - a).ToList();
             var med = LockDetectorMath.Median(gaps);
+            // (the fallback for rows whose bars are fitted badly; the pins themselves are evenly spaced by construction)
             if (med > 0 && gaps.Any(g => g > 1.6 * med))
                 problems.Add("irregular pin spacing (a pin is hidden / washed out)");
+            if (med > 0 && gaps.Any(g => g < 0.4 * med))
+                problems.Add("two pins on one bar (a false pin)");
         }
 
         _lastOrphanNotes = null;
@@ -250,7 +257,7 @@ public sealed class PerspectiveLockDetector : ILockDetector
         if (VerboseDiagnostics)
         {
             foreach (var pl in plates)
-                diag.Append(CultureInfo.InvariantCulture, $"\n   pin@({roi.X + pl.Pin.Center.X / f:0},{roi.Y + pl.Pin.Center.Y / f:0}) base@({roi.X + pl.Base.X / f:0},{roi.Y + pl.Base.Y / f:0}) slots=[{string.Join(" ", pl.SlotScores.Select(x => x.ToString("0.0", CultureInfo.InvariantCulture)))}] t/p=[{string.Join(" ", pl.HoleT.Select(t => (t / pl.Pitch).ToString("0.00", CultureInfo.InvariantCulture)))}] at [{string.Join(" ", pl.HolePts.Select(h => $"{roi.X + h.X / f:0},{roi.Y + h.Y / f:0}"))}]");
+                diag.Append(CultureInfo.InvariantCulture, $"\n   pin@({roi.X + pl.Pin.Center.X / f:0},{roi.Y + pl.Pin.Center.Y / f:0}) sat={pl.Pin.Saturation:0} area={pl.Pin.Area / k / k:0} base@({roi.X + pl.Base.X / f:0},{roi.Y + pl.Base.Y / f:0}) slots=[{string.Join(" ", pl.SlotScores.Select(x => x.ToString("0.0", CultureInfo.InvariantCulture)))}] t/p=[{string.Join(" ", pl.HoleT.Select(t => (t / pl.Pitch).ToString("0.00", CultureInfo.InvariantCulture)))}] at [{string.Join(" ", pl.HolePts.Select(h => $"{roi.X + h.X / f:0},{roi.Y + h.Y / f:0}"))}]");
         }
 
         var panel = new PixelRect(roi.X, roi.Y, roi.Width, roi.Height);
@@ -317,83 +324,151 @@ public sealed class PerspectiveLockDetector : ILockDetector
             var c = new Point2d(centroids.At<double>(i, 0), centroids.At<double>(i, 1));
             // Pin base: bottom of the blob (the pin stands in the hole and sticks up).
             var bottom = new Point2d(c.X, box.Y + box.Height - 0.15 * box.Width);
-            pins.Add(new Blob(c, bottom, area, red, box));
+            using var hsvSub = new Mat(hsv, box);
+            pins.Add(new Blob(c, bottom, area, red, box, MedianSaturation(hsvSub, mine)));
         }
 
         return pins;
     }
 
+    private static double MedianSaturation(Mat hsv, Mat mask)
+    {
+        var values = new List<double>();
+        var (rows, cols) = (hsv.Rows, hsv.Cols);
+        for (var y = 0; y < rows; y++)
+        {
+            for (var x = 0; x < cols; x++)
+            {
+                if (mask.At<byte>(y, x) != 0)
+                    values.Add(hsv.At<Vec3b>(y, x).Item1);
+            }
+        }
+
+        return LockDetectorMath.Median(values);
+    }
+
     /// <summary>
-    /// The pins of the stacked plates lie on one line with regular spacing. Keeps the largest collinear set
-    /// (rejects e.g. the rusty lockpick tip entering the ROI) and drops end pins separated by an irregular gap.
+    /// Rust has the hue and the brightness of the brass pins but is paler (measured in the game: saturation 52-64, pins 82-102).
+    /// Finds the pin row, drops the blobs clearly paler than its pins, and searches again among the rest. The limit is
+    /// relative, so that the light of the scene does not matter.
+    /// </summary>
+    private List<Blob> FindPinRow(List<Blob> blobs, double k)
+    {
+        var row = FilterPinChain(blobs, k);
+        if (row.Count < 3)
+            return row;
+        // Centered pins show a vivid red cap (about 1.25x the saturation of brass): near the end of a lock they would raise the
+        // limit above the remaining brass pins, so they only give a lower bound.
+        var brass = LockDetectorMath.Median(row.Where(p => !p.Red).Select(p => p.Saturation));
+        var red = LockDetectorMath.Median(row.Where(p => p.Red).Select(p => p.Saturation));
+        var limit = P.PinMinRelativeSaturation * Math.Max(brass, 0.75 * red);
+        var vivid = blobs.Where(p => p.Red || p.Saturation >= limit).ToList();
+        return vivid.Count == blobs.Count ? row : FilterPinChain(vivid, k);
+    }
+
+    /// <summary>
+    /// The pins of the stacked plates form one evenly spaced row (about <see cref="PerspectiveSettings.PinSpacing"/> apart,
+    /// the same for every plate count). Finds the row that explains the most blobs, one per place; everything else of pin
+    /// colour (lockpick tip, rust spots, the keyhole) is ignored. An empty place inside the row is kept as a gap and
+    /// reported by the caller (a washed-out pin).
     /// </summary>
     private List<Blob> FilterPinChain(List<Blob> pins, double k)
     {
-        if (pins.Count < 3)
+        if (pins.Count < 2)
             return pins;
-        var tol = P.PinChainTolerance * k;
-        List<Blob> best = pins;
-        var bestCount = 0;
-        var bestResidual = double.MaxValue;
-        for (var i = 0; i < pins.Count; i++)
+        var minStep = P.PinSpacing * (1 - P.PinSpacingTolerance) * k;
+        var maxStep = P.PinSpacing * (1 + P.PinSpacingTolerance) * k;
+        var best = new List<Blob>();
+        var bestScore = double.MinValue;
+        foreach (var a in pins)
         {
-            for (var j = i + 1; j < pins.Count; j++)
+            foreach (var b in pins)
             {
-                var a = pins[i].Center;
-                var b = pins[j].Center;
-                var len = Math.Sqrt((b.X - a.X) * (b.X - a.X) + (b.Y - a.Y) * (b.Y - a.Y));
-                if (len < 1)
+                // a → b = one step towards the back: to the upper right.
+                var step = new Point2d(b.Center.X - a.Center.X, b.Center.Y - a.Center.Y);
+                var length = Distance(a.Center, b.Center);
+                if (length < minStep || length > maxStep || step.X <= 0 || step.Y >= 0)
                     continue;
-                var nx = -(b.Y - a.Y) / len;
-                var ny = (b.X - a.X) / len;
-                var inl = new List<Blob>();
-                double residual = 0;
+                var places = new Dictionary<int, (Blob Pin, double Cost)>();
                 foreach (var p in pins)
                 {
-                    var d = Math.Abs((p.Center.X - a.X) * nx + (p.Center.Y - a.Y) * ny);
-                    if (d <= tol)
-                    {
-                        inl.Add(p);
-                        residual += d;
-                    }
+                    var dx = p.Center.X - a.Center.X;
+                    var dy = p.Center.Y - a.Center.Y;
+                    var place = (int)Math.Round((dx * step.X + dy * step.Y) / (length * length));
+                    var ex = dx - place * step.X;
+                    var ey = dy - place * step.Y;
+                    var error = Math.Sqrt(ex * ex + ey * ey);
+                    // The step shrinks with the distance (perspective), so farther places are less certain.
+                    var tolerance = (P.PinChainTolerance + 2 * Math.Max(0, Math.Abs(place) - 1)) * k;
+                    if (Math.Abs(place) >= P.MaxPlates || error > tolerance)
+                        continue;
+                    // Two blobs at one place (a spot next to the pin): position first, but a much smaller one loses.
+                    var cost = error / tolerance - Math.Min(1, p.Area / (100 * k * k));
+                    if (!places.TryGetValue(place, out var other) || cost < other.Cost)
+                        places[place] = (p, cost);
                 }
 
-                if (inl.Count > bestCount || (inl.Count == bestCount && residual < bestResidual))
+                // Cut off whatever is separated from the row by more than one empty place.
+                var row = new List<(int Place, Blob Pin, double Cost)> { (0, places[0].Pin, places[0].Cost) };
+                for (int i = 1, empty = 0; empty < 2; i++)
                 {
-                    best = inl;
-                    bestCount = inl.Count;
-                    bestResidual = residual;
+                    if (places.TryGetValue(i, out var x)) { row.Add((i, x.Pin, x.Cost)); empty = 0; }
+                    else empty++;
+                }
+
+                for (int i = -1, empty = 0; empty < 2; i--)
+                {
+                    if (places.TryGetValue(i, out var x)) { row.Insert(0, (i, x.Pin, x.Cost)); empty = 0; }
+                    else empty++;
+                }
+
+                var gaps = row[^1].Place - row[0].Place + 1 - row.Count;
+                var score = row.Count - 0.5 * gaps - 0.1 * row.Average(x => x.Cost);
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    best = row.Select(x => x.Pin).ToList();
                 }
             }
         }
 
-        if (best.Count < 3)
-            return best;
+        return best;
+    }
 
-        // Order along the chain and trim ends with an irregular gap.
-        var first = best.OrderBy(p => p.Center.X).First().Center;
-        var last = best.OrderBy(p => p.Center.X).Last().Center;
-        var dir = new Point2d(last.X - first.X, last.Y - first.Y);
-        var dl = Math.Sqrt(dir.X * dir.X + dir.Y * dir.Y);
-        if (dl < 1)
-            return best;
-        dir = new Point2d(dir.X / dl, dir.Y / dl);
-        var chain = best.OrderBy(p => (p.Center.X - first.X) * dir.X + (p.Center.Y - first.Y) * dir.Y).ToList();
-        while (chain.Count >= 3)
+    private static double Distance(Point2d a, Point2d b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
+
+    /// <summary>
+    /// Drops spots at the ends of the row that are no pins: a real pin stands among the 7 holes of its own plate, so at least
+    /// 4 of the 6 others must be seen. Nothing is dropped when that would leave a bar without a pin.
+    /// </summary>
+    private void RemoveFalseEnds(List<PlateReading> plates, List<Hole> holes, double k)
+    {
+        while (plates.Count >= 3)
         {
-            var gaps = chain.Zip(chain.Skip(1), (a, b) => Math.Sqrt((b.Center.X - a.Center.X) * (b.Center.X - a.Center.X) + (b.Center.Y - a.Center.Y) * (b.Center.Y - a.Center.Y))).ToList();
-            var median = LockDetectorMath.Median(gaps);
-            // Only far outliers are trimmed (e.g. the lockpick tip); a ~2x gap is a missing (washed-out) pin and is
-            // reported by the caller instead.
-            if (gaps[0] > 3.5 * median)
-                chain.RemoveAt(0);
-            else if (gaps[^1] > 3.5 * median)
-                chain.RemoveAt(chain.Count - 1);
-            else
-                break;
-        }
+            // Perpendicular distance between neighbouring bars; the plates are in row order (front to back).
+            var bars = plates.Zip(plates.Skip(1), (a, b) => Math.Abs((b.Base.X - a.Base.X) * a.Axis.Y - (b.Base.Y - a.Base.Y) * a.Axis.X)).ToList();
+            var spacing = LockDetectorMath.Median(bars);
+            bool IsFalse(int i)
+            {
+                var evidence = plates[i].SlotScores.Count(s => s >= 0.5);
+                return evidence <= 3
+                    || bars[i == 0 ? 0 : ^1] < 0.4 * spacing; // on the bar of its neighbour
+            }
 
-        return chain;
+            var removed = false;
+            foreach (var i in new[] { 0, plates.Count - 1 }.Where(IsFalse).OrderBy(i => plates[i].Pin.Area))
+            {
+                var rest = plates.Where((_, j) => j != i).ToList();
+                if (CountBarsWithoutPin(rest, holes, k) > CountBarsWithoutPin(plates, holes, k))
+                    continue;
+                plates.RemoveAt(i);
+                removed = true;
+                break;
+            }
+
+            if (!removed)
+                return;
+        }
     }
 
     private static Mat RangeMask(Mat hsv, IEnumerable<HsvRange>? ranges)
@@ -513,28 +588,22 @@ public sealed class PerspectiveLockDetector : ILockDetector
         var pl = new PlateReading { Pin = pin, Base = pin.Bottom, Axis = axis };
         var maxT = (LockConstants.HoleCount + 0.5) * P.HolePitch * k * (1 + P.HolePitchTolerance);
 
-        // Pass 1: holes near the line through the pin base; pass 2: re-centre the line on them and tighten.
         var normal = new Point2d(-axis.Y, axis.X);
         double Perp(Point2d p, Point2d origin) => (p.X - origin.X) * normal.X + (p.Y - origin.Y) * normal.Y;
         double Along(Point2d p, Point2d origin) => (p.X - origin.X) * axis.X + (p.Y - origin.Y) * axis.Y;
 
-        var near = holes.Where(h => Math.Abs(Perp(h.Center, pl.Base)) <= P.PinLineTolerance * k && Math.Abs(Along(h.Center, pl.Base)) <= maxT).ToList();
-        if (near.Count > 0)
+        // The bar = the line near the pin base that carries the most pitch-spaced holes. Voting instead of averaging the
+        // nearby holes: dark spots on the plate face or in the notch would tilt an averaged line.
+        var prior = P.HolePitch * k;
+        var fitSet = FindBarHoles(holes, pl.Base, axis, k, prior, maxT);
+        if (fitSet.Count > 0)
         {
-            var offset = LockDetectorMath.Median(near.Select(h => Perp(h.Center, pl.Base)));
+            var offset = LockDetectorMath.Median(fitSet.Select(h => Perp(h.Center, pl.Base)));
             pl.Base = new Point2d(pl.Base.X + offset * normal.X, pl.Base.Y + offset * normal.Y);
-            near = holes.Where(h => Math.Abs(Perp(h.Center, pl.Base)) <= P.LineTolerance * k && Math.Abs(Along(h.Center, pl.Base)) <= maxT).ToList();
         }
 
         // Refine the bar direction from the plate's own holes (the global angle can be off by a few degrees, which
         // drifts the far slots off the hole centres).
-        // Only holes that can belong to this bar (|t| <= 6.5 pitches, on the pitch grid) are used for the fit.
-        var prior = P.HolePitch * k;
-        var fitSet = near.Where(h =>
-        {
-            var x = Along(h.Center, pl.Base) / prior;
-            return Math.Abs(x) <= LockConstants.HoleCount - 0.5 && Math.Abs(x - Math.Round(x)) <= 0.3;
-        }).ToList();
         for (var iter = 0; iter < 2 && fitSet.Count >= 3; iter++)
         {
             var mx = fitSet.Average(h => h.Center.X);
@@ -568,7 +637,7 @@ public sealed class PerspectiveLockDetector : ILockDetector
         }
 
         var maxBar = (LockConstants.HoleCount - 0.5) * prior;
-        near = holes.Where(h => Math.Abs(Perp(h.Center, pl.Base)) <= P.LineTolerance * k && Math.Abs(Along(h.Center, pl.Base)) <= maxBar).ToList();
+        var near = holes.Where(h => Math.Abs(Perp(h.Center, pl.Base)) <= P.LineTolerance * k && Math.Abs(Along(h.Center, pl.Base)) <= maxBar).ToList();
 
         near = near.OrderBy(h => Along(h.Center, pl.Base)).ToList();
         pl.HoleT = near.Select(h => Along(h.Center, pl.Base)).ToList();
@@ -588,6 +657,56 @@ public sealed class PerspectiveLockDetector : ILockDetector
         return pl;
     }
 
+    /// <summary>
+    /// Holes of the pin's bar: tries lines within <see cref="PerspectiveSettings.PinLineTolerance"/> of the pin base and a few
+    /// degrees around <paramref name="axis"/>, and returns the holes of the line that hits the most different pitch slots
+    /// (ties: smaller distance of the holes from the line).
+    /// </summary>
+    private List<Hole> FindBarHoles(List<Hole> holes, Point2d pinBase, Point2d axis, double k, double pitch, double maxT)
+    {
+        var maxOffset = P.PinLineTolerance * k;
+        var candidates = holes.Where(h => Distance(h.Center, pinBase) <= maxT + maxOffset).ToList();
+        var axisDeg = Math.Atan2(axis.Y, axis.X) * 180 / Math.PI;
+        var tolerance = 1.5 * k;
+        var best = new List<Hole>();
+        var bestResidual = double.MaxValue;
+        var slots = new (Hole? Hole, double Residual)[2 * LockConstants.HoleCount + 1];
+        for (var deg = axisDeg - 5; deg <= axisDeg + 5 + 1e-9; deg += 0.5)
+        {
+            var (sin, cos) = Math.SinCos(deg * Math.PI / 180);
+            for (var offset = -maxOffset; offset <= maxOffset + 1e-9; offset += k)
+            {
+                Array.Clear(slots);
+                foreach (var h in candidates)
+                {
+                    var dx = h.Center.X - pinBase.X;
+                    var dy = h.Center.Y - pinBase.Y;
+                    var residual = Math.Abs(-sin * dx + cos * dy - offset);
+                    if (residual > tolerance)
+                        continue;
+                    var x = (cos * dx + sin * dy) / pitch;
+                    var slot = (int)Math.Round(x);
+                    // The pitch of the farther bars is shorter, so the outer slots may be off a little more.
+                    if (Math.Abs(slot) >= LockConstants.HoleCount || Math.Abs(x - slot) > 0.2 + 0.03 * Math.Abs(slot))
+                        continue;
+                    ref var entry = ref slots[slot + LockConstants.HoleCount];
+                    if (entry.Hole is null || residual < entry.Residual)
+                        entry = (h, residual);
+                }
+
+                var hit = slots.Where(x => x.Hole is not null).ToList();
+                var total = hit.Sum(x => x.Residual);
+                if (hit.Count > best.Count || (hit.Count == best.Count && total < bestResidual))
+                {
+                    best = hit.Select(x => x.Hole!).ToList();
+                    bestResidual = total;
+                }
+            }
+        }
+
+        return best;
+    }
+
     private void Count(PlateReading pl, Mat v, double k)
     {
         var p = pl.Pitch;
@@ -598,34 +717,31 @@ public sealed class PerspectiveLockDetector : ILockDetector
         if (Math.Abs(gridPhase) > 0.35 * p)
             gridPhase = 0;
 
-        // Per-bar pitch (perspective: farther bars have a shorter pitch): least squares t = phase + idx * pitch over
-        // the on-grid holes, two iterations.
-        for (var iter = 0; iter < 2; iter++)
+        // Per-bar pitch (perspective: farther bars have a shorter pitch): least squares t = phase + idx * pitch, growing
+        // outwards from the pin. A hole is only added when it lies on the grid fitted so far, so that false holes beyond
+        // the bar end (the notch) cannot stretch the pitch and push the real outer holes off the grid.
+        var pts = new List<(int Idx, double T)>();
+        foreach (var t in pl.HoleT.OrderBy(Math.Abs))
         {
-            var pts = new List<(int Idx, double T)>();
-            foreach (var t in pl.HoleT)
-            {
-                var x = (t - gridPhase) / p;
-                var idx = (int)Math.Round(x);
-                if (Math.Abs(idx) <= maxTotal && Math.Abs(x - idx) <= 0.35)
-                    pts.Add((idx, t));
-            }
-
-            if (pts.Select(q => q.Idx).Distinct().Count() < 3)
-                break;
+            var x = (t - gridPhase) / p;
+            var idx = (int)Math.Round(x);
+            if (Math.Abs(idx) > maxTotal || Math.Abs(x - idx) > 0.25 || pts.Any(q => q.Idx == idx))
+                continue;
+            pts.Add((idx, t));
+            if (pts.Count < 3)
+                continue;
             var mi = pts.Average(q => (double)q.Idx);
             var mt = pts.Average(q => q.T);
-            var cov = pts.Sum(q => (q.Idx - mi) * (q.T - mt));
-            var var = pts.Sum(q => (q.Idx - mi) * (q.Idx - mi));
-            if (var <= 0)
-                break;
-            var fitted = cov / var;
-            if (Math.Abs(fitted - pl.Pitch) > P.HolePitchTolerance * pl.Pitch)
-                break;
+            var fitted = pts.Sum(q => (q.Idx - mi) * (q.T - mt)) / pts.Sum(q => (q.Idx - mi) * (q.Idx - mi));
+            var phase = mt - fitted * mi;
+            if (Math.Abs(fitted - pl.Pitch) > P.HolePitchTolerance * pl.Pitch || Math.Abs(phase) > 0.4 * fitted)
+            {
+                pts.RemoveAt(pts.Count - 1);
+                continue;
+            }
+
             p = fitted;
-            gridPhase = mt - p * mi;
-            if (Math.Abs(gridPhase) > 0.4 * p)
-                gridPhase = 0;
+            gridPhase = phase;
         }
 
         pl.Pitch = p;

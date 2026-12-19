@@ -127,6 +127,62 @@ public class ScreenshotRegressionTests
             Assert.Equal(label.Lockpicks, r.LockpicksRemaining);
     }
 
+    /// <summary>
+    /// Every lock has rust in other places. Adds random brass-coloured spots to the real frames (plate face, background,
+    /// right next to a pin) and expects the same reading.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(LabelledCases))]
+    public void Rust_Spots_Do_Not_Change_The_Reading(string file, int height)
+    {
+        if (file == None || height != 0)
+            return;
+        var label = JsonSerializer.Deserialize<ScreenshotLabel>(File.ReadAllText(Path.Combine(TestPaths.ScreenshotsDir!, Path.ChangeExtension(file, ".json"))), JsonOptions)!;
+        if (!label.Visible || label.Plates is null)
+            return;
+        using var img = Load(file, 0);
+        var detector = new PerspectiveLockDetector(VisionProfile.Load());
+        var clean = detector.Detect(img);
+        Assert.Equal(label.Plates, clean.Positions);
+        var pins = clean.Plates!.Select((p, i) => p.Holes[clean.Positions[i]]).Select(h => new Point2d(h.X + h.Width / 2.0, h.Y + h.Height / 2.0)).ToList();
+        var rng = new Random(file.Length * 1000 + label.Plates.Sum());
+        double Between(double a, double b) => a + rng.NextDouble() * (b - a);
+        var failures = new List<string>();
+        // RUST_ROUNDS=100 for a longer run after changing the detector.
+        var rounds = int.TryParse(Environment.GetEnvironmentVariable("RUST_ROUNDS"), out var r0) ? r0 : 12;
+        for (var i = 0; i < rounds; i++)
+        {
+            using var rusty = img.Clone();
+            var spots = new List<string>();
+            for (var n = rng.Next(1, 4); n > 0; n--)
+            {
+                // Bars run along (0.86, 0.5); the plate face continues below the front bar.
+                var kind = rng.Next(3);
+                var (origin, along, across) = kind switch
+                {
+                    0 => (pins[0], Between(-140, 160), Between(20, 120)),    // plate face
+                    1 => (pins[^1], Between(-100, 150), Between(-110, -25)), // behind the lock
+                    _ => (pins[rng.Next(pins.Count)], rng.Next(2) == 0 ? -12.0 : 12.0, Between(5, 8)), // edge of a bar, next to its pin
+                };
+                var at = new Point((int)(origin.X + 0.86 * along - 0.5 * across), (int)(origin.Y + 0.5 * along + 0.86 * across));
+                var size = kind == 2 ? new Size(rng.Next(2, 4), rng.Next(2, 3)) : new Size(rng.Next(3, 8), rng.Next(3, 6));
+                // Mostly the measured colour of rust (saturation 50-66, hue 13-19), sometimes as vivid as brass.
+                var vivid = rng.Next(4) == 0;
+                var (value, saturation, hue) = (Between(80, 130), vivid ? Between(80, 130) : Between(50, 66), Between(13, 19));
+                var blue = value * (1 - saturation / 255);
+                var colour = new Scalar(blue, blue + (value - blue) * hue / 30, value);
+                Cv2.Ellipse(rusty, at, size, rng.Next(180), 0, 360, colour, -1, LineTypes.AntiAlias);
+                spots.Add($"{kind}{(vivid ? "!" : "")}@{at.X},{at.Y}/{size.Width}x{size.Height}");
+            }
+
+            var r = detector.Detect(rusty);
+            if (!r.MinigameVisible || !r.Positions.SequenceEqual(label.Plates) || (label.Selected is { } s && r.SelectedPlate != s))
+                failures.Add($"{string.Join(" ", spots)} -> {r.Diagnostics}");
+        }
+
+        Assert.True(failures.Count == 0, $"{failures.Count}/{rounds}\n{string.Join("\n", failures)}");
+    }
+
     public static TheoryData<string, int, int> WindowedCases()
     {
         var data = new TheoryData<string, int, int>();

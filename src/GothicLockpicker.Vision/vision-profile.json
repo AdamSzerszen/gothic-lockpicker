@@ -92,10 +92,14 @@
       { "HMin": 0, "HMax": 11, "SMin": 90, "SMax": 255, "VMin": 60, "VMax": 255 },
       { "HMin": 170, "HMax": 180, "SMin": 90, "SMax": 255, "VMin": 60, "VMax": 255 }
     ],
-    // Pin blob area (ref px^2); the pins of all plates lie on one line (max distance, ref px).
+    // Pin blob area (ref px^2); the pins of all plates form one evenly spaced row (spacing and tolerances, ref px).
     "PinMinArea": 20,
     "PinMaxArea": 500,
     "PinChainTolerance": 10,
+    "PinSpacing": 36,
+    "PinSpacingTolerance": 0.3,
+    // Rust has the hue of the brass pins but is paler: blobs below this fraction of the pins' saturation are ignored.
+    "PinMinRelativeSaturation": 0.8,
     // Fraction of red pixels in a pin blob for "red cap".
     "RedCapFraction": 0.12,
     // Hole blobs: black-hat kernel (ref px), threshold, max brightness, area (ref px^2), max elongation.
