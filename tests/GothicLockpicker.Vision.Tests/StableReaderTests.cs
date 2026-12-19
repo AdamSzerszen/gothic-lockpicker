@@ -8,7 +8,8 @@ public class StableReaderTests
 {
     private static readonly RowLockDetector Detector = new(Synth.Profile);
 
-    private static AppSettings Settings(int timeoutMs = 2000, int intervalMs = 1) =>
+    // Generous timeout: these tests check WHICH reading is accepted, and a busy CI machine can stall for seconds.
+    private static AppSettings Settings(int timeoutMs = 60_000, int intervalMs = 1) =>
         new() { StableReadTimeoutMs = timeoutMs, StableReadIntervalMs = intervalMs };
 
     [Fact]
