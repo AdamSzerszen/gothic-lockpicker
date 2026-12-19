@@ -944,7 +944,8 @@ public sealed class LockpickSession
             }
             if (det.LockpicksRemaining == 0 || _picks is <= 1)
                 throw End(SessionOutcome.OutOfLockpicks, "Out of lockpicks: the minigame closed after the last pick broke.");
-            throw End(SessionOutcome.Failed, "The minigame closed unexpectedly (pick broken with none left, or closed by the player?).");
+            throw End(SessionOutcome.Failed, "The minigame closed unexpectedly (interrupted by the game, e.g. the character was attacked, or closed by the player?) or could not be read."
+                + (det.Diagnostics is { } why ? $" Last reading: {why}" : ""));
         }
         if (det.Solved || _state!.IsSolved) throw End(SessionOutcome.Solved, "All pins are centered - lock opened.");
         if (_picks == 0) throw End(SessionOutcome.OutOfLockpicks, $"Out of lockpicks ({_picksBroken} broke during this session).");
