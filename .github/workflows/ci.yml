@@ -60,6 +60,9 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - name: Every bundled package has a third-party notice
+        run: ./.github/check-notices.ps1
+
       - name: Publish
         run: |
           $dir = "artifacts/GothicLockpicker"
@@ -67,12 +70,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Remove-Item "$dir/*.pdb" -ErrorAction Ignore
           Copy-Item LICENSE, README.md $dir
-          foreach ($f in "GothicLockpicker.exe", "vision-profile.json", "templates/ui", "templates/keys", "templates/digits") {
+          foreach ($f in "GothicLockpicker.exe", "vision-profile.json", "LICENSE", "THIRD-PARTY-NOTICES.md", "licenses/opencv.txt", "licenses/dotnet-runtime.txt",
+                         "licenses/dotnet-runtime-third-party-notices.txt", "templates/ui", "templates/keys", "templates/digits") {
             if (-not (Test-Path "$dir/$f")) { throw "Missing in the package: $f" }
           }
 
       - name: Smoke test (the packaged exe starts and reports its version)
         run: |
+          $env:DOTNET_BUNDLE_EXTRACT_BASE_DIR = "$env:RUNNER_TEMP/bundle"
           $p = Start-Process "artifacts/GothicLockpicker/GothicLockpicker.exe" -PassThru
           $expected = "Gothic Lockpicker $env:VERSION starting"
           $logs = "$env:LOCALAPPDATA/GothicLockpicker/logs/*.log"
@@ -86,6 +91,9 @@ jobs:
           if (Test-Path $logs) { Get-Content $logs }
           if (-not $crashed) { $p.Kill(); $p.WaitForExit() }
           if ($crashed) { throw "The app exited during startup (code $($p.ExitCode))." }
+          $native = (Get-ChildItem $env:DOTNET_BUNDLE_EXTRACT_BASE_DIR -Recurse -File).Name
+          if ($native -notcontains "OpenCvSharpExtern.dll") { throw "OpenCvSharpExtern.dll is not in the bundle." }
+          if ($native -like "*ffmpeg*") { throw "The bundle contains FFmpeg (LGPL); see ExcludeFFmpeg in the App project." }
           if (-not $started) { throw "Not found in the log: $expected" }
 
       - name: Pack

@@ -53,4 +53,8 @@ git push origin v0.2.0
 - `testdata/` – zrzuty ekranu z etykietami do testów regresyjnych
 
 ## Licencja / License
-MIT
+Kod projektu: [MIT](LICENSE). Biblioteki w paczce: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+*Project code: [MIT](LICENSE). Libraries in the package: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).*
+
+To nieoficjalne narzędzie fanowskie, niepowiązane z twórcami ani wydawcą gry Gothic 1 Remake. Nazwa gry oraz fragmenty jej interfejsu w `templates/` i `testdata/` należą do ich właścicieli i nie są objęte licencją MIT.
+*This is an unofficial fan-made tool, not affiliated with the developers or the publisher of Gothic 1 Remake. The game's name and the parts of its interface in `templates/` and `testdata/` belong to their owners and are not covered by the MIT license.*

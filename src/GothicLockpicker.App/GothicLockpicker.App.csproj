@@ -47,4 +47,29 @@
          GothicLockpicker.App.Resources.Strings.resources (+ pl satellite assembly) by default. -->
     <Resource Include="Assets\app.ico" />
   </ItemGroup>
+
+  <!-- The OpenCvSharp runtime package brings a prebuilt FFmpeg (LGPL) for reading video files. Only tools/Lab needs it, so the
+       app does not ship it. Removed before the output, deps.json and the single-file bundle are computed. -->
+  <Target Name="ExcludeFFmpeg" AfterTargets="ResolvePackageAssets">
+    <ItemGroup>
+      <NativeCopyLocalItems Remove="@(NativeCopyLocalItems)" Condition="$([System.String]::Copy('%(Filename)').StartsWith('opencv_videoio_ffmpeg'))" />
+      <RuntimeTargetsCopyLocalItems Remove="@(RuntimeTargetsCopyLocalItems)" Condition="$([System.String]::Copy('%(Filename)').StartsWith('opencv_videoio_ffmpeg'))" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Licences of the bundled libraries; the .NET runtime's own notices come from the runtime pack that is really bundled. -->
+  <ItemGroup>
+    <None Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Include="..\..\licenses\**" LinkBase="licenses" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+  <Target Name="CopyDotNetNotices" AfterTargets="Publish" Condition="'$(SelfContained)' == 'true'">
+    <ItemGroup>
+      <_DotNetPack Include="@(ResolvedRuntimePack)" Condition="$([System.String]::Copy('%(Identity)').StartsWith('Microsoft.NETCore.App.Runtime'))" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_DotNetPackDir>@(_DotNetPack->'%(PackageDirectory)')</_DotNetPackDir>
+    </PropertyGroup>
+    <Copy SourceFiles="$(_DotNetPackDir)\LICENSE.TXT;$(_DotNetPackDir)\THIRD-PARTY-NOTICES.TXT"
+          DestinationFiles="$(PublishDir)licenses\dotnet-runtime.txt;$(PublishDir)licenses\dotnet-runtime-third-party-notices.txt" />
+  </Target>
 </Project>
