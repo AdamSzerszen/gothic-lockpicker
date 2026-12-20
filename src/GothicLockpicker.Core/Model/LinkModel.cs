@@ -90,6 +90,32 @@ public sealed class LinkModel
         _cells[Index(direction, mover, target)] = values;
     }
 
+    /// <summary>
+    /// Narrows the opposite direction of a plate to the negated values of <paramref name="direction"/>.
+    /// Returns false (and changes nothing) when the two columns contradict a mirrored lock.
+    /// </summary>
+    public bool TryMirrorColumn(int mover, Direction direction)
+    {
+        var opposite = direction == Direction.Left ? Direction.Right : Direction.Left;
+        var merged = new LinkValues[PlateCount];
+        for (var t = 0; t < PlateCount; t++)
+        {
+            if (t == mover) continue;
+            merged[t] = GetPossible(opposite, mover, t) & Negate(GetPossible(direction, mover, t));
+            if (merged[t] == LinkValues.None) return false;
+        }
+        for (var t = 0; t < PlateCount; t++)
+        {
+            if (t == mover) continue;
+            SetPossible(opposite, mover, t, merged[t]);
+            SetPossible(direction, mover, t, Negate(merged[t]));
+        }
+        return true;
+    }
+
+    private static LinkValues Negate(LinkValues v) =>
+        (v & LinkValues.Zero) | ((v & LinkValues.Minus) != 0 ? LinkValues.Plus : 0) | ((v & LinkValues.Plus) != 0 ? LinkValues.Minus : 0);
+
     /// <summary>Marks every off-diagonal entry of one column (mover + direction) unknown.</summary>
     public void ClearColumn(int mover, Direction direction)
     {

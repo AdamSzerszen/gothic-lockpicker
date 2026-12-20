@@ -57,6 +57,14 @@ public sealed class LockpickSession
     private int? _picks;
     private int _picksBroken;
     private bool? _lastPressBrokePick;
+    /// <summary>The last move press was sent while another plate was selected, so its result says nothing about the intended plate.</summary>
+    private bool _lastPressMisdirected;
+    /// <summary>The last move press had no effect right after a pick break: probably swallowed by the game, so it is repeated.</summary>
+    private bool _lastPressLost;
+    private bool _firstMoveAfterBreak;
+    private int _selectionWaitTimeouts;
+    /// <summary>Left and Right are treated as mirror images (<see cref="SessionOptions.AssumeMirroredLinks"/>, until contradicted).</summary>
+    private bool _mirror;
     private bool _resetWorks = true;
     /// <summary>Active reading correction: the screen shows <c>Seen</c> for the plate, the well-supported model says <c>Believed</c>.</summary>
     private (int Plate, int Seen, int Believed)? _correction;
@@ -142,6 +150,8 @@ public sealed class LockpickSession
 
         _initial = state;
         _plateCount = state.PlateCount;
+        _mirror = _options.AssumeMirroredLinks;
+        _edges = _options.KnownEdgeBehavior;
         _selectionObservable = det.SelectedPlate >= 0;
         if (_options.InitialLinks is { } prior && prior.PlateCount == _plateCount)
         {
@@ -318,11 +328,11 @@ public sealed class LockpickSession
         _ambiguous.Clear();
         // Edge evidence so far came only from "no effect" presses judged with the wrong direction (an own-edge push looked
         // like a linked plate blocking the move).
-        if (_edges != EdgeBehavior.Unknown)
+        if (_edges != _options.KnownEdgeBehavior)
             _log.LogInformation("Forgetting the edge behaviour {Edges} learned with the wrong key direction.", _edges);
-        _edges = EdgeBehavior.Unknown;
+        _edges = _options.KnownEdgeBehavior;
         _links = new LinkModel(_plateCount);
-        foreach (var (b, a, m) in _history) ProbePlanner.Learn(_links, b, a, m, _edges);
+        RelearnHistory();
         return actual;
     }
 
@@ -395,12 +405,61 @@ public sealed class LockpickSession
 
             var move = new Move(plate, dir.Value);
             await PressAndReadAsync([KeyFor(move)], EffectKind.Move, before: state, move: move).ConfigureAwait(false);
+            if (_lastPressMisdirected || _lastPressLost) continue;
             var after = _state!;
             move = LearnMoveDirection(state, after, move);
             links = _links!;
             var kind = ProbePlanner.Classify(state, after, move, _initial, _lastPressBrokePick);
             Observe(state, after, move, kind);
             Emit(SessionPhase.Probing, $"Probe {move}: {state} -> {after} ({kind}).");
+        }
+    }
+
+    /// <summary>Applies all observed moves to the current link model.</summary>
+    private void RelearnHistory()
+    {
+        foreach (var (b, a, m) in _history)
+        {
+            ProbePlanner.Learn(_links!, b, a, m, _edges);
+            if (_mirror) _links!.TryMirrorColumn(m.Plate, m.Direction);
+        }
+    }
+
+    /// <summary>
+    /// Transfers what was learned about <paramref name="move"/> to the opposite direction of the same plate. When both
+    /// directions were really observed and differ, the lock is not mirrored: the assumption is dropped and the model is
+    /// rebuilt from the observations.
+    /// </summary>
+    private void Mirror(Move move, bool contradicted)
+    {
+        if (!_mirror) return;
+        var opposite = ProbePlanner.Opposite(move.Direction);
+        var oppositeSeen = _history.Any(h => h.Move.Plate == move.Plate && h.Move.Direction == opposite);
+        if (!(contradicted && oppositeSeen) && _links!.TryMirrorColumn(move.Plate, move.Direction)) return;
+        if (!oppositeSeen)
+        {
+            // Nothing but guesses on the other side: replace them.
+            _links!.ClearColumn(move.Plate, opposite);
+            _links.TryMirrorColumn(move.Plate, move.Direction);
+            return;
+        }
+        DropMirrorAssumption($"{move} is not the mirror image of the opposite press");
+    }
+
+    /// <summary>Rebuilds the link model from the real observations only, with both directions learned separately.</summary>
+    private void DropMirrorAssumption(string reason)
+    {
+        _mirror = false;
+        _log.LogWarning("{Reason}; learning both directions separately from now on.", reason);
+        var fresh = new LinkModel(_plateCount);
+        foreach (var (b, a, m) in _history) ProbePlanner.Learn(fresh, b, a, m, _edges);
+        // In place: callers hold a reference to the model.
+        for (var mover = 0; mover < _plateCount; mover++)
+        for (var t = 0; t < _plateCount; t++)
+        {
+            if (t == mover) continue;
+            _links!.SetPossible(Direction.Left, mover, t, fresh.GetPossible(Direction.Left, mover, t));
+            _links.SetPossible(Direction.Right, mover, t, fresh.GetPossible(Direction.Right, mover, t));
         }
     }
 
@@ -417,6 +476,7 @@ public sealed class LockpickSession
                 _history.Add((before, after, move));
                 if (lr.Contradictions > 0)
                     _log.LogWarning("{Move}: {Count} link entries contradicted earlier knowledge and were overwritten.", move, lr.Contradictions);
+                Mirror(move, lr.Contradictions > 0);
                 _log.LogDebug("Observed {Move}: {Before} -> {After}.", move, before, after);
                 return lr;
             }
@@ -458,6 +518,7 @@ public sealed class LockpickSession
                 _blockPatterns.Add(pattern);
                 _log.LogDebug("Block rule: {Pattern}.", pattern);
                 var changed = ProbePlanner.MarkBlocked(links, before, move);
+                if (changed > 0) Mirror(move, contradicted: false);
                 _log.LogWarning("{Move} at {State}: no effect (blocked by a linked plate at an edge; the pick may be strained). {Changed} entries updated.",
                     move, before, changed);
                 return default;
@@ -483,7 +544,7 @@ public sealed class LockpickSession
         if (behavior == EdgeBehavior.Blocks)
         {
             // Earlier ambiguous edge observations are now exact: an outward link would have blocked those moves.
-            foreach (var (b, a, m) in _history) ProbePlanner.Learn(_links!, b, a, m, _edges);
+            RelearnHistory();
         }
     }
 
@@ -516,6 +577,14 @@ public sealed class LockpickSession
             _log.LogInformation("Plan from {State} (selected P{Selected}): {Count} moves, {Presses} key presses, {Uncertain} uncertain, {Nodes} nodes, {Ms} ms: {Moves}",
                 state, selected, res.Moves.Count, res.KeyPresses, res.UncertainMoves, res.NodesExpanded, sw.ElapsedMilliseconds, string.Join(' ', res.Moves));
             return new Plan(res.Moves, PlanKind.Safe);
+        }
+
+        if (_mirror && links.IsFullyKnown)
+        {
+            // Half of the model is inferred, not observed: check the other directions before giving up on the lock.
+            DropMirrorAssumption($"No solution from {state} if Left and Right mirror each other");
+            await ProbePlatesAsync(ProbePlanner.PlatesNeedingProbe(_links!)).ConfigureAwait(false);
+            return Plan.Nothing;
         }
 
         if (!links.IsFullyKnown)
@@ -561,8 +630,16 @@ public sealed class LockpickSession
             _priorInUse = false;
             _log.LogWarning("No solution with the prior links; discarding them and learning from scratch.");
             _links = new LinkModel(_plateCount);
-            foreach (var (b, a, m) in _history) ProbePlanner.Learn(_links, b, a, m, _edges);
+            RelearnHistory();
             await ProbePlatesAsync(ProbePlanner.PlatesNeedingProbe(_links)).ConfigureAwait(false);
+            return Plan.Nothing;
+        }
+
+        if (_mirror)
+        {
+            // The inferred half of the model may be what hides the way forward.
+            DropMirrorAssumption($"No way forward from {state} if Left and Right mirror each other");
+            await ProbePlatesAsync(ProbePlanner.PlatesNeedingProbe(_links!)).ConfigureAwait(false);
             return Plan.Nothing;
         }
 
@@ -638,6 +715,8 @@ public sealed class LockpickSession
                 return;
             }
             var risky = !links.IsCertainlySafe(before, move);
+            // Predicted only from the opposite press: when that fails, the assumption is wrong, not the observations.
+            var inferred = _mirror && !_history.Any(h => h.Move == move);
             var uncertaintyBefore = links.Uncertainty;
             if (_correction is { } c && predicted[c.Plate] != before[c.Plate])
                 _correction = null; // the corrected plate moves: the misreading may not persist, judge the screen afresh
@@ -645,6 +724,12 @@ public sealed class LockpickSession
             await PressAndReadAsync([KeyFor(move)], EffectKind.Move, before: before, move: move).ConfigureAwait(false);
             var after = _state!;
             _remaining = moves.Skip(k + 1).ToArray();
+            if (_lastPressLost) return; // same state: plan again and repeat the press
+            if (_lastPressMisdirected)
+            {
+                CountReplan($"{move} was pressed while another plate was selected");
+                return;
+            }
             if (!wasCalibrated)
             {
                 var actual = LearnMoveDirection(before, after, move);
@@ -675,6 +760,12 @@ public sealed class LockpickSession
             _log.LogWarning("Mismatch after {Move}: predicted {Predicted}, observed {After} ({Kind}).", move, predicted, after, kind);
             Emit(SessionPhase.Replanning, $"{move}: expected {predicted}, got {after} ({kind}).");
             var lr = Observe(before, after, move, kind);
+            if (inferred && !risky && kind is (ObservationKind.Moved or ObservationKind.Blocked or ObservationKind.Reset)
+                && (kind != ObservationKind.Moved || lr.Contradictions > 0))
+            {
+                if (_mirror) DropMirrorAssumption($"{move} did not mirror the opposite press");
+                return;
+            }
             switch (kind)
             {
                 case ObservationKind.Moved:
@@ -780,7 +871,11 @@ public sealed class LockpickSession
         int expectedSelection = -1, LockState? before = null, Move? move = null)
     {
         var pre = _lastDetection;
+        var picksBefore = _picks;
         var brokenBefore = _picksBroken;
+        _lastPressMisdirected = false;
+        _lastPressLost = false;
+        _lastPressBrokePick = null;
         if (_correction is { } c && (kind == EffectKind.Reset || (kind == EffectKind.Move && (move is null || before is null
                 || move.Value.Plate == c.Plate || !(_links?.GetEffect(move.Value.Direction, move.Value.Plate, c.Plate) is 0)))))
             _correction = null; // only a move that certainly leaves the corrected plate alone keeps the correction
@@ -789,14 +884,90 @@ public sealed class LockpickSession
         long? effectAt = null;
         if (keys.Count > 0) effectAt = await WaitForEffectAsync(pre, kind, expectedSelection, sw).ConfigureAwait(false);
         await SettleAsync(kind, sw, effectAt).ConfigureAwait(false);
-        try
+        var det = await ReadAfterPressAsync(before, move).ConfigureAwait(false);
+        var counterDropped = _picksBroken > brokenBefore;
+        var highlightLostMs = 0L;
+        if (_selectionObservable && det.SelectedPlate < 0)
+            (det, highlightLostMs) = await WaitForSelectionAsync(det, before, move).ConfigureAwait(false);
+        counterDropped |= _picksBroken > brokenBefore;
+        if (move is { } m && before is not null)
         {
-            return await ReadAfterPressAsync(before, move).ConfigureAwait(false);
+            JudgePress(pre, det, before, m, picksBefore, counterDropped, highlightLostMs);
+            if (_lastPressBrokePick == true && _options.AfterBreakSettleMs > 0)
+                await Task.Delay(_options.AfterBreakSettleMs, _ct).ConfigureAwait(false);
+            _lastPressLost = _firstMoveAfterBreak && _options.BreakMovesSelectionToFront && !_lastPressMisdirected
+                             && _lastPressBrokePick != true && _state! == before;
+            _firstMoveAfterBreak = _lastPressBrokePick == true;
+            if (_lastPressLost)
+                _log.LogInformation("{Move}: no effect right after a pick break - the game probably ignored the key; trying again.", m);
         }
-        finally
+        return det;
+    }
+
+    /// <summary>
+    /// The highlight is gone: the game is busy (a pick broke, ~3.4 s) and ignores keys or applies them to the front plate.
+    /// Waits until a plate is selected again and reads the settled state.
+    /// </summary>
+    private async Task<(DetectionResult Detection, long LostMs)> WaitForSelectionAsync(DetectionResult det, LockState? before, Move? move)
+    {
+        // Give up on waiting when the highlight repeatedly does not come back: then it is just not readable here.
+        if (_options.SelectionReturnTimeoutMs <= 0 || _selectionWaitTimeouts >= 2) return (det, 0);
+        _log.LogDebug("No plate is highlighted; waiting for the selection to come back.");
+        var sw = Stopwatch.StartNew();
+        while (sw.ElapsedMilliseconds < _options.SelectionReturnTimeoutMs)
         {
-            _lastPressBrokePick = _picks is null ? null : _picksBroken > brokenBefore;
+            await Task.Delay(Math.Max(1, _options.EffectPollIntervalMs), _ct).ConfigureAwait(false);
+            var now = await _reader.ReadOnceAsync(_ct).ConfigureAwait(false);
+            if (now is { MinigameVisible: true, SelectedPlate: < 0 }) continue;
+            var lost = sw.ElapsedMilliseconds;
+            det = await ReadAfterPressAsync(before, move).ConfigureAwait(false); // also handles a closed minigame
+            if (det.SelectedPlate < 0) continue;
+            _selectionWaitTimeouts = 0;
+            _log.LogDebug("P{Plate} is selected again after {Ms} ms; the lock is at {State}.", det.SelectedPlate, lost, _state);
+            return (det, lost);
         }
+        _selectionWaitTimeouts++;
+        _log.LogWarning("The selection highlight did not come back within {Ms} ms.", _options.SelectionReturnTimeoutMs);
+        return (await ReadAfterPressAsync(before, move).ConfigureAwait(false), sw.ElapsedMilliseconds);
+    }
+
+    /// <summary>Decides whether the move press hit the intended plate and whether it broke the pick.</summary>
+    private void JudgePress(DetectionResult? pre, DetectionResult det, LockState before, Move move, int? picksBefore, bool counterDropped, long highlightLostMs)
+    {
+        var after = _state!;
+        if (_selectionObservable && pre is { SelectedPlate: var was } && was != move.Plate && det.SelectedPlate >= 0 && det.SelectedPlate != move.Plate)
+        {
+            // Never confirmed on screen before the press, and now the game shows another plate.
+            _lastPressMisdirected = true;
+            _log.LogWarning("{Move}: the game had P{Actual} selected, not P{Plate}; ignoring the result {After}.", move, det.SelectedPlate, move.Plate, after);
+            return;
+        }
+
+        if (counterDropped)
+        {
+            _lastPressBrokePick = true;
+            return;
+        }
+
+        if (_options.BreakMovesSelectionToFront && det.SelectedPlate >= 0)
+        {
+            const int breakHighlightMs = 600; // shorter gaps are single unclear frames
+            var jumped = det.SelectedPlate != move.Plate && det.SelectedPlate == 0;
+            if ((jumped || highlightLostMs >= breakHighlightMs) && (after == before || after == _initial))
+            {
+                _lastPressBrokePick = true;
+                _log.LogWarning("{Move}: a lockpick broke (the selection went back to plate 0); the lock is at {State}.", move, after);
+                return;
+            }
+            if (move.Plate != 0 && det.SelectedPlate == move.Plate && highlightLostMs < breakHighlightMs)
+            {
+                _lastPressBrokePick = false; // a break would have moved the selection
+                return;
+            }
+        }
+
+        // "Did not drop" needs a value from before the press.
+        _lastPressBrokePick = _picks is null || picksBefore is null ? null : false;
     }
 
     /// <summary>

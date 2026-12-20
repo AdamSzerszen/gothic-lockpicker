@@ -88,6 +88,33 @@ public sealed record SessionOptions
     /// <summary>Minimum time after a ResetLock press (and after its first visible change) - plates slide several holes.</summary>
     public int ResetSettleMs { get; init; }
 
+    /// <summary>
+    /// Game behaviour when a pick breaks: the selection highlight disappears for a few seconds, then the FRONT plate is
+    /// selected. True = use that as evidence of a break (the lockpick counter is not always readable).
+    /// </summary>
+    public bool BreakMovesSelectionToFront { get; init; }
+
+    /// <summary>
+    /// How long to wait for the selection highlight to come back after it disappeared (pick break animation, ~3.4 s in the
+    /// game). Keys pressed meanwhile would hit the wrong plate. 0 = do not wait.
+    /// </summary>
+    public int SelectionReturnTimeoutMs { get; init; }
+
+    /// <summary>
+    /// Extra wait after a pick break once the highlight is back. The game still swallows keys for a moment (live logs: the
+    /// first move press after both observed breaks had no effect).
+    /// </summary>
+    public int AfterBreakSettleMs { get; init; }
+
+    /// <summary>
+    /// Assume that Left and Right presses of a plate have exactly opposite effects (true for every lock seen in the game), so
+    /// one probe per plate is enough. Dropped for the rest of the session when an observation contradicts it.
+    /// </summary>
+    public bool AssumeMirroredLinks { get; init; }
+
+    /// <summary>What the game is known to do when a linked plate would pass its edge; Unknown = learn it.</summary>
+    public Probing.EdgeBehavior KnownEdgeBehavior { get; init; } = Probing.EdgeBehavior.Unknown;
+
     /// <summary>Use the ResetLock key to return to the initial layout when no safe way forward exists from the current state.</summary>
     public bool UseResetLock { get; init; } = true;
 
@@ -106,7 +133,7 @@ public sealed record SessionOptions
     {
         ArgumentNullException.ThrowIfNull(settings);
         var poll = Math.Max(10, settings.StableReadIntervalMs);
-        return settings.CloudStreaming
+        var options = settings.CloudStreaming
             ? new SessionOptions
             {
                 MaxReplans = Math.Max(0, settings.MaxReplans),
@@ -131,6 +158,14 @@ public sealed record SessionOptions
                 EffectTimeoutMs = 1000,
                 EffectPollIntervalMs = poll,
             };
+        return options with
+        {
+            BreakMovesSelectionToFront = true,
+            SelectionReturnTimeoutMs = 6000,
+            AfterBreakSettleMs = 700,
+            AssumeMirroredLinks = true,
+            KnownEdgeBehavior = Probing.EdgeBehavior.Blocks,
+        };
     }
 }
 

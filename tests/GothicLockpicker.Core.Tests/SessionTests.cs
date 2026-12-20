@@ -243,6 +243,113 @@ public class SessionTests(ITestOutputHelper output)
         Assert.True(result.Outcome == SessionOutcome.Solved, $"{result}\n{result.LearnedLinks}");
     }
 
+    /// <summary>Chest from 2026-12-20: two blocked probes broke a pick unnoticed and the next move hit the wrong plate.</summary>
+    private static LockSimulatorConfig BrokenPickChest(bool resetOnBreak)
+    {
+        var left = new int[5, 5];
+        left[0, 1] = -1;
+        left[0, 2] = -1;
+        left[0, 4] = 1;
+        left[2, 3] = -1;
+        left[2, 4] = -1;
+        left[4, 3] = 1;
+        return new LockSimulatorConfig
+        {
+            InitialPositions = [0, 1, 3, 0, 0],
+            LeftEffects = left,
+            MoveRightDelta = -1,
+            EdgePolicy = EdgePolicy.StrainAndBlock,
+            StrainsBeforeBreak = 2,
+            ResetOnBreak = resetOnBreak,
+            BreakAnimationMs = 900,
+            IgnoresFirstMoveAfterBreak = true,
+            CounterReadableOnlyAfterBreak = true,
+            CloseWhenSolved = true,
+        };
+    }
+
+    [Fact]
+    public async Task KeyIgnoredAfterPickBreak_IsNotLearnedAsABlock()
+    {
+        // Chest from 2026-12-20 11:11: the pick broke, the next press was swallowed and became a link that does not exist.
+        var left = new int[5, 5];
+        left[0, 3] = -1;
+        left[1, 4] = -1;
+        left[2, 4] = 1;
+        left[3, 0] = 0;
+        left[3, 1] = -1;
+        left[3, 2] = 1;
+        left[3, 4] = 1;
+        var cfg = new LockSimulatorConfig
+        {
+            InitialPositions = [5, 2, 1, 0, 6], LeftEffects = left, MoveRightDelta = -1, EdgePolicy = EdgePolicy.StrainAndBlock,
+            ResetOnBreak = true, BreakAnimationMs = 700, IgnoresFirstMoveAfterBreak = true, CloseWhenSolved = true,
+        };
+        var sim = new LockSimulator(cfg);
+        var result = await new LockpickSession(sim, sim, GameOptions(), new TestLogger(output)).RunAsync();
+        Assert.True(result.Outcome == SessionOutcome.Solved, $"{result}\n{result.LearnedLinks}");
+        Assert.True(sim.Breaks >= 1, "the scenario needs a break");
+        Assert.Equal(0, result.Replans);
+        var truth = cfg.ToLinkModel();
+        for (var m = 0; m < 5; m++)
+        for (var t = 0; t < 5; t++)
+            if (m != t) Assert.Equal(truth.GetEffect(Direction.Right, m, t), result.LearnedLinks!.GetEffect(Direction.Right, m, t));
+        output.WriteLine($"presses {result.KeyPresses}, breaks {sim.Breaks}");
+    }
+
+    /// <summary>The options of the real game with the waiting times scaled down for the simulator.</summary>
+    private static SessionOptions GameOptions() => SessionOptions.FromSettings(new AppSettings()) with
+    {
+        EffectTimeoutMs = 20, EffectPollIntervalMs = 2, AfterBreakSettleMs = 1, MoveSettleMs = 0, SelectSettleMs = 0, PostEffectSettleMs = 0, ResetSettleMs = 0,
+    };
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public async Task PickBreak_WithAnimation_UnreadableCounter_IsNoticed(bool resetOnBreak, bool mirrored)
+    {
+        var sim = new LockSimulator(BrokenPickChest(resetOnBreak));
+        var result = await new LockpickSession(sim, sim, GameOptions() with { AssumeMirroredLinks = mirrored }, new TestLogger(output)).RunAsync();
+        Assert.True(result.Outcome == SessionOutcome.Solved, $"{result}\n{result.LearnedLinks}");
+        Assert.Equal(0, result.Replans); // nothing was learned about a wrong plate
+        output.WriteLine($"presses {result.KeyPresses}, breaks {sim.Breaks}");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GameOptions_SolveRandomLocks_AlsoWhenNotMirrored(bool asymmetric)
+    {
+        var rng = new Random(asymmetric ? 2 : 1);
+        int mirroredPresses = 0, plainPresses = 0, mirroredBreaks = 0, plainBreaks = 0;
+        var runs = int.TryParse(Environment.GetEnvironmentVariable("LOCK_RUNS"), out var n) ? n : 30;
+        var configs = Enumerable.Range(0, runs).Select(i => LockGenerator.GenerateSolvable(rng, 4 + i % 3, new LockGeneratorOptions
+        {
+            Asymmetric = asymmetric, EdgePolicy = EdgePolicy.StrainAndBlock, ResetOnBreak = i % 2 == 0, LinkDensity = 0.25,
+            CloseWhenSolved = true, RandomInitialSelection = false,
+        }) with { BreakAnimationMs = 650, IgnoresFirstMoveAfterBreak = i % 3 != 0, CounterReadableOnlyAfterBreak = i % 4 < 2, MoveRightDelta = -1 }).ToList();
+        // Independent locks that mostly wait for break animations: a few at a time.
+        await Parallel.ForEachAsync(Enumerable.Range(0, runs), new ParallelOptions { MaxDegreeOfParallelism = 4 }, async (i, _) =>
+        {
+            var cfg = configs[i];
+            foreach (var mirror in new[] { true, false })
+            {
+                var sim = new LockSimulator(cfg);
+                var options = GameOptions() with { AssumeMirroredLinks = mirror, EffectTimeoutMs = 4, EffectPollIntervalMs = 1 };
+                var result = await new LockpickSession(sim, sim, options).RunAsync();
+                // The lock counts, not the report: a lock that is not mirrored may open on a move that was expected to do something else.
+                Assert.True(sim.IsSolved, $"#{i} mirror={mirror} {cfg}: {result}\n{result.LearnedLinks}\n{cfg.ToLinkModel()}");
+                if (!asymmetric) Assert.Equal(SessionOutcome.Solved, result.Outcome);
+                Interlocked.Add(ref mirror ? ref mirroredPresses : ref plainPresses, result.KeyPresses);
+                Interlocked.Add(ref mirror ? ref mirroredBreaks : ref plainBreaks, sim.Breaks);
+            }
+        });
+        output.WriteLine($"{runs} locks: mirrored {mirroredPresses / (double)runs:0.0} presses, {mirroredBreaks} breaks; separate {plainPresses / (double)runs:0.0} presses, {plainBreaks} breaks");
+        if (!asymmetric) Assert.True(mirroredPresses < plainPresses);
+    }
+
     private static LockSimulatorConfig RealGameLockConfig()
     {
         var left = new int[6, 6];

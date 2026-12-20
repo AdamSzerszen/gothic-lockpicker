@@ -38,6 +38,19 @@ public sealed record LockSimulatorConfig
     /// </summary>
     public bool ResetOnBreak { get; init; }
 
+    /// <summary>
+    /// Emulates the break animation of the real game: for this many ms no plate is highlighted and keys are ignored, then the
+    /// front plate is selected (and, with <see cref="ResetOnBreak"/>, the lock is back in its initial layout). 0 = instant,
+    /// selection unchanged.
+    /// </summary>
+    public int BreakAnimationMs { get; init; }
+
+    /// <summary>Emulates the real game: the first key press after a break animation is ignored.</summary>
+    public bool IgnoresFirstMoveAfterBreak { get; init; }
+
+    /// <summary>Report the lockpick counter only after the first break (emulates a number the vision cannot read).</summary>
+    public bool CounterReadableOnlyAfterBreak { get; init; }
+
     /// <summary>Lockpicks in the inventory, reported as <see cref="DetectionResult.LockpicksRemaining"/>; a break consumes one,
     /// at 0 the minigame closes. Null = unlimited and not reported.</summary>
     public int? InitialLockpicks { get; init; } = 99;
@@ -112,6 +125,8 @@ public sealed class LockSimulator : IStateReader, IInputSink
     private bool _visible = true;
     private int _strains;
     private int? _lockpicks;
+    private long _breakUntil;
+    private bool _ignoreNextMove;
 
     public LockSimulator(LockSimulatorConfig config)
     {
@@ -180,10 +195,10 @@ public sealed class LockSimulator : IStateReader, IInputSink
             {
                 MinigameVisible = true,
                 Positions = DistortReading is { } distort ? distort((int[])_positions.Clone()) : (int[])_positions.Clone(),
-                SelectedPlate = Config.ReportSelection ? _selected : -1,
+                SelectedPlate = Config.ReportSelection && _breakUntil == 0 ? _selected : -1,
                 Solved = _solved,
                 Confidence = 1.0,
-                LockpicksRemaining = _lockpicks,
+                LockpicksRemaining = Config.CounterReadableOnlyAfterBreak && Breaks == 0 ? null : _lockpicks,
             };
         }
     }
@@ -228,11 +243,16 @@ public sealed class LockSimulator : IStateReader, IInputSink
     {
         var now = Environment.TickCount64;
         while (_pending.Count > 0 && _pending.Peek().Due <= now) Apply(_pending.Dequeue().Key);
+        if (_breakUntil == 0 || now < _breakUntil) return;
+        _breakUntil = 0;
+        _selected = 0;
+        _ignoreNextMove = Config.IgnoresFirstMoveAfterBreak;
+        if (Config.ResetOnBreak) Array.Copy(Config.InitialPositions, _positions, Config.PlateCount);
     }
 
     private void Apply(GameKey key)
     {
-        if (!_visible || _solved) return;
+        if (!_visible || _solved || _breakUntil != 0) return;
         var n = Config.PlateCount;
         switch (key)
         {
@@ -255,6 +275,11 @@ public sealed class LockSimulator : IStateReader, IInputSink
             case GameKey.MoveLeft:
             case GameKey.MoveRight:
                 MovePresses++;
+                if (_ignoreNextMove)
+                {
+                    _ignoreNextMove = false;
+                    return;
+                }
                 // Direction in pin-index space (what the link model describes).
                 DoMove((key == GameKey.MoveRight) == (Config.MoveRightDelta > 0) ? Direction.Right : Direction.Left);
                 return;
@@ -308,7 +333,8 @@ public sealed class LockSimulator : IStateReader, IInputSink
         if (_strains < Config.StrainsBeforeBreak) return;
         _strains = 0;
         Breaks++;
-        if (Config.ResetOnBreak) Array.Copy(Config.InitialPositions, _positions, Config.PlateCount);
+        if (Config.BreakAnimationMs > 0) _breakUntil = Environment.TickCount64 + Config.BreakAnimationMs;
+        else if (Config.ResetOnBreak) Array.Copy(Config.InitialPositions, _positions, Config.PlateCount);
         if (_lockpicks is not null)
         {
             _lockpicks--;
