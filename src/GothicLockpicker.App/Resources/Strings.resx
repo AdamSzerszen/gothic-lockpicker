@@ -463,6 +463,12 @@
   <data name="Info_AutoHowItWorks" xml:space="preserve">
     <value>How it works: the app checks the screen a few times per second. When the minigame panel is visible for a moment, it reads the control hints shown by the game (OCR) to learn the keys, then probes the hidden plate links, computes the shortest solution and presses the keys. After a session — successful or not — it never retries the same lock: it waits until the minigame closes and only then watches for the next one.</value>
   </data>
+  <data name="Info_MemoryTitle" xml:space="preserve">
+    <value>Lock memory</value>
+  </data>
+  <data name="Info_Memory" xml:space="preserve">
+    <value>The app remembers the last five locks it worked on (chests and doors). If an attempt is interrupted, load your save or open the lock again: the app uses what it has already learned, so it opens the lock faster and breaks fewer lockpicks.</value>
+  </data>
   <data name="Info_TipsTitle" xml:space="preserve">
     <value>Tips</value>
   </data>

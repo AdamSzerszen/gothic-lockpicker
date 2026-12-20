@@ -36,6 +36,13 @@
 
             <Border Style="{StaticResource Card}">
                 <StackPanel>
+                    <TextBlock Text="{l:Tr Info_MemoryTitle}" Style="{StaticResource SectionHeader}" />
+                    <TextBlock Text="{l:Tr Info_Memory}" TextWrapping="Wrap" LineHeight="20" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
                     <TextBlock Text="{l:Tr Info_TipsTitle}" Style="{StaticResource SectionHeader}" />
                     <TextBlock Text="{l:Tr Info_Tips}" TextWrapping="Wrap" LineHeight="20" />
                 </StackPanel>

@@ -1,4 +1,5 @@
 using GothicLockpicker.Core.Abstractions;
+using GothicLockpicker.Core.Memory;
 using GothicLockpicker.Core.Session;
 using GothicLockpicker.Input;
 using Microsoft.Extensions.Logging;
@@ -17,14 +18,16 @@ public sealed class LockpickSessionRunner : ISessionRunner
     private readonly ILogger _log;
     private readonly InputSink _input;
     private readonly IFailureSnapshotWriter? _snapshots;
+    private readonly ILockMemory? _memory;
     private KeyBindingSet _currentBindings;
 
     /// <summary>Max diagnostic frames (mismatches / suspect readings) saved per session.</summary>
     private const int MaxDiagnosticFrames = 6;
 
     public LockpickSessionRunner(IStateReader reader, KeySender sender, IGameWindow window, AppSettings settings, ILoggerFactory loggerFactory,
-        IFailureSnapshotWriter? snapshots = null)
+        IFailureSnapshotWriter? snapshots = null, ILockMemory? memory = null)
     {
+        _memory = memory;
         _snapshots = snapshots;
         _reader = reader;
         _settings = settings;
@@ -45,7 +48,7 @@ public sealed class LockpickSessionRunner : ISessionRunner
         ArgumentNullException.ThrowIfNull(bindings);
         Volatile.Write(ref _currentBindings, bindings);
         var sink = new BlockDetectingInputSink(_input);
-        var options = SessionOptions.FromSettings(_settings);
+        var options = SessionOptions.FromSettings(_settings) with { Memory = _memory };
         var session = new LockpickSession(_reader, sink, options, _loggerFactory.CreateLogger<LockpickSession>());
         var saved = 0;
         session.Progress += (_, e) =>

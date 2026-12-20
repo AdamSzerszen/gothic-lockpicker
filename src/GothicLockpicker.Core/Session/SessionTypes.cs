@@ -121,6 +121,9 @@ public sealed record SessionOptions
     /// <summary>Max ResetLock presses per session.</summary>
     public int MaxLockResets { get; init; } = 3;
 
+    /// <summary>Knowledge about locks from earlier sessions (read at the start, updated while learning); null = none.</summary>
+    public Memory.ILockMemory? Memory { get; init; }
+
     /// <summary>Optional prior knowledge of the links (e.g. from the Lab tool); cloned, refined by observations.</summary>
     public LinkModel? InitialLinks { get; init; }
 

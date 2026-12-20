@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using GothicLockpicker.Core.Abstractions;
+using GothicLockpicker.Core.Memory;
 using GothicLockpicker.Core.Model;
 using GothicLockpicker.Core.Probing;
 using GothicLockpicker.Core.Solving;
@@ -35,6 +36,18 @@ public sealed class LockpickSession
     private readonly HashSet<(int Code, int Plate, Direction Direction)> _ambiguous = new();
     private readonly List<BlockedPattern> _blockPatterns = new();
     private bool _priorInUse;
+
+    // Lock memory. Remembered facts are kept apart from this session's own observations, so they can be dropped again.
+    private readonly List<(LockState Before, Move Move)> _blocks = new();
+    private readonly List<(LockState Before, LockState After, Move Move)> _recalledMoves = new();
+    private readonly List<(LockState Before, Move Move)> _recalledBlocks = new();
+    private readonly HashSet<string> _rejectedRecords = new();
+    private string _recordId = Guid.NewGuid().ToString("N");
+    private LockState? _startLayout;
+    /// <summary>The remembered facts turned out to belong to another lock: probe what is unknown now before planning on.</summary>
+    private bool _recallDropped;
+    /// <summary>Remembered and own observations, oldest first.</summary>
+    private IEnumerable<(LockState Before, LockState After, Move Move)> AllMoves => _recalledMoves.Concat(_history);
     private int _started;
 
     // Run state.
@@ -130,6 +143,7 @@ public sealed class LockpickSession
             PicksBroken = _picksBroken,
             LockpicksRemaining = _picks,
         };
+        SaveMemory(solved: outcome == SessionOutcome.Solved);
         var level = outcome is SessionOutcome.Solved or SessionOutcome.NotVisible or SessionOutcome.Aborted ? LogLevel.Information : LogLevel.Warning;
         _log.Log(level, "Session finished: {Result}. Final state {State}, replans {Replans}, edge behaviour {Edges}.{NewLine}{Links}",
             result, _state, _replans, _edges, Environment.NewLine, _links);
@@ -164,7 +178,9 @@ public sealed class LockpickSession
                 _log.LogWarning("Ignoring initial links: they have {Prior} plates, the lock has {Count}.", _options.InitialLinks.PlateCount, _plateCount);
             _links = new LinkModel(_plateCount);
         }
+        _startLayout = state;
         _log.LogInformation("Lock detected: {Count} plates, initial layout {State}, selected plate {Selected}.", _plateCount, state, _selected);
+        Recall();
 
         await CalibrateNavigationAsync().ConfigureAwait(false);
         if (_options.MoveRightDelta is { } fixedRight)
@@ -182,6 +198,11 @@ public sealed class LockpickSession
         while (true)
         {
             _ct.ThrowIfCancellationRequested();
+            if (_recallDropped)
+            {
+                _recallDropped = false;
+                await ProbePlatesAsync(ProbePlanner.PlatesNeedingProbe(_links)).ConfigureAwait(false);
+            }
             var plan = await PlanAsync().ConfigureAwait(false);
             await ExecuteAsync(plan).ConfigureAwait(false);
         }
@@ -325,6 +346,7 @@ public sealed class LockpickSession
         _log.LogWarning("The move keys were assumed the wrong way round: {Move} was really {Actual}; forgetting blocked-move records.", move, actual);
         _blocked.Clear();
         _blockPatterns.Clear();
+        _blocks.Clear();
         _ambiguous.Clear();
         // Edge evidence so far came only from "no effect" presses judged with the wrong direction (an own-edge push looked
         // like a linked plate blocking the move).
@@ -418,7 +440,7 @@ public sealed class LockpickSession
     /// <summary>Applies all observed moves to the current link model.</summary>
     private void RelearnHistory()
     {
-        foreach (var (b, a, m) in _history)
+        foreach (var (b, a, m) in AllMoves)
         {
             ProbePlanner.Learn(_links!, b, a, m, _edges);
             if (_mirror) _links!.TryMirrorColumn(m.Plate, m.Direction);
@@ -434,7 +456,7 @@ public sealed class LockpickSession
     {
         if (!_mirror) return;
         var opposite = ProbePlanner.Opposite(move.Direction);
-        var oppositeSeen = _history.Any(h => h.Move.Plate == move.Plate && h.Move.Direction == opposite);
+        var oppositeSeen = AllMoves.Any(h => h.Move.Plate == move.Plate && h.Move.Direction == opposite);
         if (!(contradicted && oppositeSeen) && _links!.TryMirrorColumn(move.Plate, move.Direction)) return;
         if (!oppositeSeen)
         {
@@ -452,8 +474,13 @@ public sealed class LockpickSession
         _mirror = false;
         _log.LogWarning("{Reason}; learning both directions separately from now on.", reason);
         var fresh = new LinkModel(_plateCount);
-        foreach (var (b, a, m) in _history) ProbePlanner.Learn(fresh, b, a, m, _edges);
-        // In place: callers hold a reference to the model.
+        foreach (var (b, a, m) in AllMoves) ProbePlanner.Learn(fresh, b, a, m, _edges);
+        ReplaceLinks(fresh);
+    }
+
+    /// <summary>Copies a model into <see cref="_links"/> in place, because callers hold a reference to it.</summary>
+    private void ReplaceLinks(LinkModel fresh)
+    {
         for (var mover = 0; mover < _plateCount; mover++)
         for (var t = 0; t < _plateCount; t++)
         {
@@ -463,10 +490,128 @@ public sealed class LockpickSession
         }
     }
 
+    // ---------------------------------------------------------------- memory
+
+    /// <summary>Loads what earlier sessions learned about the lock on screen (the best record that was not rejected yet).</summary>
+    private bool Recall()
+    {
+        if (_options.Memory is not { } memory || _priorInUse) return false;
+        var start = _startLayout!;
+        foreach (var record in memory.Find(start))
+        {
+            if (record.Initial.Length != _plateCount || _rejectedRecords.Contains(record.Id)) continue;
+            var moves = record.Moves.Select(m => (new LockState(m.Before), new LockState(m.After), new Move(m.Plate, m.Direction))).ToList();
+            if (!AgreesWithSession(moves)) continue;
+            _recalledMoves.Clear();
+            _recalledMoves.AddRange(moves);
+            _recalledBlocks.Clear();
+            _recalledBlocks.AddRange(record.Blocks.Select(b => (new LockState(b.Before), new Move(b.Plate, b.Direction))));
+            _recordId = record.Id;
+            _initial = new LockState(record.Initial);
+            _mirror = _options.AssumeMirroredLinks && record.Mirrored;
+            RebuildKnowledge();
+            _log.LogInformation("Known lock (last seen {When:yyyy-MM-dd HH:mm}, {Outcome}): {Moves} moves and {Blocks} blocked moves remembered, {Unknown} link entries still unknown.",
+                record.LastUsed.ToLocalTime(), record.Solved ? "opened" : "not opened yet", moves.Count, _recalledBlocks.Count, _links!.UnknownCount);
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>Every move seen in this session has the same effect in the remembered ones (as far as they cover it).</summary>
+    private bool AgreesWithSession(List<(LockState Before, LockState After, Move Move)> moves)
+    {
+        var model = new LinkModel(_plateCount);
+        foreach (var (b, a, m) in moves) ProbePlanner.Learn(model, b, a, m, _edges);
+        return _history.All(h => ProbePlanner.Learn(model, h.Before, h.After, h.Move, _edges).Contradictions == 0);
+    }
+
+    /// <summary>Link model and block rules from all remembered and own observations.</summary>
+    private void RebuildKnowledge()
+    {
+        var fresh = new LinkModel(_plateCount);
+        foreach (var (b, a, m) in AllMoves)
+        {
+            ProbePlanner.Learn(fresh, b, a, m, _edges);
+            if (_mirror) fresh.TryMirrorColumn(m.Plate, m.Direction);
+        }
+        ReplaceLinks(fresh);
+        _blocked.Clear();
+        _blockPatterns.Clear();
+        foreach (var (before, move) in _recalledBlocks.Concat(_blocks))
+        {
+            // Once the links of a move are known they say where it is blocked; a record that disagrees was a lost key press.
+            if (_links!.IsColumnKnown(move.Plate, move.Direction)) continue;
+            AddBlock(before, move);
+        }
+    }
+
+    /// <summary>Adds the rules for a blocked move and learns from it. Returns the number of changed link entries.</summary>
+    private int AddBlock(LockState before, Move move)
+    {
+        _blocked.Add((before.Encode(), move.Plate, move.Direction));
+        var pattern = new BlockedPattern(move.Plate, move.Direction,
+            ProbePlanner.BlockCandidates(_links!, before, move).Select(t => (t, before[t])).ToArray());
+        if (pattern.Conditions.Count == 0) return 0;
+        _blockPatterns.Add(pattern);
+        _log.LogDebug("Block rule: {Pattern}.", pattern);
+        var changed = ProbePlanner.MarkBlocked(_links!, before, move);
+        if (changed > 0) Mirror(move, contradicted: false);
+        return changed;
+    }
+
+    /// <summary>The effect of this move was not seen in this session yet, so the memory is in doubt when it turns out different.</summary>
+    private bool KnownOnlyFromMemory(Move move) => _recalledMoves.Count > 0 && !_history.Any(h => h.Move == move);
+
+    /// <summary>The lock behaves differently than remembered: use another matching record, or learn from scratch.</summary>
+    private void RejectRecall(string reason)
+    {
+        _log.LogWarning("{Reason}: this is not the remembered lock; forgetting what was recalled.", reason);
+        _rejectedRecords.Add(_recordId);
+        _recordId = Guid.NewGuid().ToString("N");
+        _recalledMoves.Clear();
+        _recalledBlocks.Clear();
+        _initial = _startLayout;
+        _mirror = _options.AssumeMirroredLinks;
+        _recallDropped = true;
+        if (!Recall()) RebuildKnowledge();
+    }
+
+    /// <summary>Writes everything known about the lock to the memory. Called whenever something new was learned.</summary>
+    private void SaveMemory(bool solved = false)
+    {
+        if (_options.Memory is not { } memory || _initial is null || _priorInUse || (_history.Count == 0 && _blocks.Count == 0)) return;
+        const int perMove = 4, maxBlocks = 40; // the links are constant: a few samples of every move say everything
+        try
+        {
+            var moves = AllMoves.Reverse().DistinctBy(h => (h.Move, h.Before.Encode()))
+                .GroupBy(h => h.Move).SelectMany(g => g.Take(perMove)).Reverse()
+                .Select(h => new RememberedMove(h.Move.Plate, h.Move.Direction, h.Before.ToArray(), h.After.ToArray())).ToArray();
+            var blocks = _recalledBlocks.Concat(_blocks).Reverse().DistinctBy(b => (b.Move, b.Before.Encode())).Take(maxBlocks).Reverse()
+                .Select(b => new RememberedBlock(b.Move.Plate, b.Move.Direction, b.Before.ToArray())).ToArray();
+            memory.Save(new LockRecord
+            {
+                Id = _recordId,
+                Initial = _initial.ToArray(),
+                Last = solved || _state is null || _state == _initial ? null : _state.ToArray(),
+                Moves = moves,
+                Blocks = blocks,
+                Mirrored = _mirror || !_options.AssumeMirroredLinks,
+                Solved = solved,
+                LastUsed = DateTimeOffset.UtcNow,
+            });
+        }
+        catch (Exception e)
+        {
+            _log.LogWarning(e, "Remembering the lock failed.");
+        }
+    }
+
     /// <summary>Updates the link model and the edge behaviour from one observed move press.</summary>
     private LearnResult Observe(LockState before, LockState after, Move move, ObservationKind kind)
     {
         var links = _links!;
+        var onlyMemory = KnownOnlyFromMemory(move);
+        var uncertainty = links.Uncertainty;
         switch (kind)
         {
             case ObservationKind.Moved:
@@ -474,10 +619,17 @@ public sealed class LockpickSession
                 if (ProbePlanner.ShowsClamping(links, before, after, move)) SetEdgeBehavior(EdgeBehavior.Clamps, $"{move} at {before}");
                 var lr = ProbePlanner.Learn(links, before, after, move, _edges);
                 _history.Add((before, after, move));
+                if (lr.Contradictions > 0 && onlyMemory)
+                {
+                    RejectRecall($"{move} moved {before} to {after}");
+                    SaveMemory();
+                    return lr;
+                }
                 if (lr.Contradictions > 0)
                     _log.LogWarning("{Move}: {Count} link entries contradicted earlier knowledge and were overwritten.", move, lr.Contradictions);
                 Mirror(move, lr.Contradictions > 0);
                 _log.LogDebug("Observed {Move}: {Before} -> {After}.", move, before, after);
+                if (lr.Contradictions > 0 || links.Uncertainty != uncertainty) SaveMemory();
                 return lr;
             }
             case ObservationKind.ResetOrMoved:
@@ -498,6 +650,7 @@ public sealed class LockpickSession
                 // Reset = blocked move whose strain broke the pick (the lock went back to the initial layout).
                 if (kind == ObservationKind.Reset)
                     _log.LogWarning("{Move}: the lock returned to its initial layout {State} (pick broke?).", move, after);
+                if (onlyMemory && links.IsCertainlySafe(before, move)) RejectRecall($"{move} is blocked at {before}");
                 _blocked.Add((before.Encode(), move.Plate, move.Direction));
                 var ownTarget = before[move.Plate] + (int)move.Direction;
                 if (ownTarget < 0 || ownTarget >= LockConstants.HoleCount)
@@ -513,12 +666,9 @@ public sealed class LockpickSession
                     return default;
                 }
                 SetEdgeBehavior(EdgeBehavior.Blocks, $"{move} at {before}");
-                var pattern = new BlockedPattern(move.Plate, move.Direction,
-                    ProbePlanner.BlockCandidates(links, before, move).Select(t => (t, before[t])).ToArray());
-                _blockPatterns.Add(pattern);
-                _log.LogDebug("Block rule: {Pattern}.", pattern);
-                var changed = ProbePlanner.MarkBlocked(links, before, move);
-                if (changed > 0) Mirror(move, contradicted: false);
+                var changed = AddBlock(before, move);
+                _blocks.Add((before, move));
+                SaveMemory();
                 _log.LogWarning("{Move} at {State}: no effect (blocked by a linked plate at an edge; the pick may be strained). {Changed} entries updated.",
                     move, before, changed);
                 return default;
@@ -579,6 +729,13 @@ public sealed class LockpickSession
             return new Plan(res.Moves, PlanKind.Safe);
         }
 
+        if (_recalledMoves.Count > 0 && links.IsFullyKnown)
+        {
+            // A remembered lock can be solved, so this must be another one.
+            RejectRecall($"No solution from {state}");
+            return Plan.Nothing;
+        }
+
         if (_mirror && links.IsFullyKnown)
         {
             // Half of the model is inferred, not observed: check the other directions before giving up on the lock.
@@ -632,6 +789,12 @@ public sealed class LockpickSession
             _links = new LinkModel(_plateCount);
             RelearnHistory();
             await ProbePlatesAsync(ProbePlanner.PlatesNeedingProbe(_links)).ConfigureAwait(false);
+            return Plan.Nothing;
+        }
+
+        if (_recalledMoves.Count > 0)
+        {
+            RejectRecall($"No way forward from {state}");
             return Plan.Nothing;
         }
 
@@ -716,7 +879,7 @@ public sealed class LockpickSession
             }
             var risky = !links.IsCertainlySafe(before, move);
             // Predicted only from the opposite press: when that fails, the assumption is wrong, not the observations.
-            var inferred = _mirror && !_history.Any(h => h.Move == move);
+            var inferred = _mirror && !AllMoves.Any(h => h.Move == move);
             var uncertaintyBefore = links.Uncertainty;
             if (_correction is { } c && predicted[c.Plate] != before[c.Plate])
                 _correction = null; // the corrected plate moves: the misreading may not persist, judge the screen afresh
@@ -755,11 +918,25 @@ public sealed class LockpickSession
                 continue;
             }
             after = _state!;
+            if (KnownOnlyFromMemory(move) && after != before)
+            {
+                // Look twice before giving up on the memory because of one reading.
+                await Task.Delay(Math.Max(1, _options.PostEffectSettleMs), _ct).ConfigureAwait(false);
+                await ReadAsync().ConfigureAwait(false);
+                after = _state!;
+                if (after == predicted)
+                {
+                    Observe(before, after, move, ObservationKind.Moved);
+                    Emit(SessionPhase.Executing, $"{move}: {before} -> {after}.");
+                    continue;
+                }
+            }
 
             var kind = ProbePlanner.Classify(before, after, move, _initial, _lastPressBrokePick);
             _log.LogWarning("Mismatch after {Move}: predicted {Predicted}, observed {After} ({Kind}).", move, predicted, after, kind);
             Emit(SessionPhase.Replanning, $"{move}: expected {predicted}, got {after} ({kind}).");
             var lr = Observe(before, after, move, kind);
+            if (_recallDropped) return;
             if (inferred && !risky && kind is (ObservationKind.Moved or ObservationKind.Blocked or ObservationKind.Reset)
                 && (kind != ObservationKind.Moved || lr.Contradictions > 0))
             {

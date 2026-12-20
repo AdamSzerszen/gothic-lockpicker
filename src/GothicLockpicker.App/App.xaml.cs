@@ -5,6 +5,7 @@ using GothicLockpicker.App.Orchestration;
 using GothicLockpicker.App.Services;
 using GothicLockpicker.App.ViewModels;
 using GothicLockpicker.App.Views;
+using GothicLockpicker.Core.Memory;
 using GothicLockpicker.Core.Abstractions;
 using GothicLockpicker.Core.Session;
 using GothicLockpicker.Input;
@@ -118,11 +119,12 @@ public partial class App : Application
             sp.GetRequiredService<KeyNameMap>(), sp.GetRequiredService<ILogger<KeyHintReader>>()));
 
         // Orchestration
+        s.AddSingleton(sp => new LockMemoryFile(AppPaths.LockMemoryFile, sp.GetRequiredService<ILogger<LockMemoryFile>>()));
         s.AddSingleton(sp => new GameEnvironment(sp.GetRequiredService<GameWindow>()));
         s.AddSingleton<IGameEnvironment>(sp => sp.GetRequiredService<GameEnvironment>());
         s.AddSingleton<ISessionRunner>(sp => new LockpickSessionRunner(sp.GetRequiredService<IStateReader>(), sp.GetRequiredService<KeySender>(),
             sp.GetRequiredService<IGameWindow>(), sp.GetRequiredService<AppSettings>(), sp.GetRequiredService<ILoggerFactory>(),
-            sp.GetRequiredService<IFailureSnapshotWriter>()));
+            sp.GetRequiredService<IFailureSnapshotWriter>(), sp.GetRequiredService<LockMemoryFile>()));
         s.AddSingleton<IFailureSnapshotWriter>(sp => new FailureSnapshotWriter(sp.GetRequiredService<StableReader>(),
             sp.GetRequiredService<AppSettings>(), sp.GetRequiredService<ILogger<FailureSnapshotWriter>>()));
         s.AddSingleton(sp => new ModeCoordinator(sp.GetRequiredService<AppSettings>(), sp.GetRequiredService<IGameEnvironment>(),

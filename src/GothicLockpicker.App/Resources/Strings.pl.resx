@@ -463,6 +463,12 @@
   <data name="Info_AutoHowItWorks" xml:space="preserve">
     <value>Jak to działa: aplikacja kilka razy na sekundę sprawdza ekran. Gdy panel minigry jest widoczny przez chwilę, odczytuje podpowiedzi sterowania wyświetlane przez grę (OCR), aby poznać klawisze, następnie bada ukryte powiązania płytek, oblicza najkrótsze rozwiązanie i wciska klawisze. Po zakończonej sesji — udanej lub nie — nigdy nie ponawia próby na tym samym zamku: czeka, aż minigra zostanie zamknięta, i dopiero wtedy wypatruje następnej.</value>
   </data>
+  <data name="Info_MemoryTitle" xml:space="preserve">
+    <value>Pamięć zamków</value>
+  </data>
+  <data name="Info_Memory" xml:space="preserve">
+    <value>Aplikacja pamięta pięć ostatnio otwieranych zamków (skrzyń i drzwi). Jeśli coś przerwie otwieranie, wczytaj zapis gry albo otwórz zamek jeszcze raz: aplikacja wykorzysta to, czego już się o nim dowiedziała, więc otworzy go szybciej i złamie mniej wytrychów.</value>
+  </data>
   <data name="Info_TipsTitle" xml:space="preserve">
     <value>Wskazówki</value>
   </data>

@@ -15,6 +15,9 @@ public static class AppPaths
     public static string LocalDataDirectory { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppFolderName);
 
+    /// <summary>%LOCALAPPDATA%\GothicLockpicker\locks.json (remembered locks)</summary>
+    public static string LockMemoryFile { get; } = Path.Combine(LocalDataDirectory, "locks.json");
+
     /// <summary>%LOCALAPPDATA%\GothicLockpicker\logs</summary>
     public static string LogsDirectory { get; } = Path.Combine(LocalDataDirectory, "logs");
 

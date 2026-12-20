@@ -24,6 +24,10 @@ Pobierz plik zip z **[najnowszego wydania](https://github.com/AdamSzerszen/gothi
 
 **F9** przerywa w każdej chwili. / **F9** aborts at any time.
 
+### Pamięć zamków / Lock memory
+Aplikacja pamięta pięć ostatnio otwieranych zamków (skrzyń i drzwi). Jeśli coś przerwie otwieranie, wczytaj zapis gry albo otwórz zamek jeszcze raz: aplikacja wykorzysta to, czego już się dowiedziała.
+*The app remembers the last five locks it worked on (chests and doors). If an attempt is interrupted, load your save or open the lock again: the app uses what it has already learned.*
+
 ## Wymagania / Requirements
 - Windows 10 2004+ / Windows 11, x64
 - Gra w trybie okna bez ramki lub pełnoekranowym / game in borderless or fullscreen mode
