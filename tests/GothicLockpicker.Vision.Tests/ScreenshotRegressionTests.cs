@@ -127,6 +127,29 @@ public class ScreenshotRegressionTests
             Assert.Equal(label.Lockpicks, r.LockpicksRemaining);
     }
 
+    /// <summary>The same locks in front of a scene whose right edge (or both edges) is almost black.</summary>
+    [Theory]
+    [MemberData(nameof(LabelledCases))]
+    public void Dark_Scene_Edges_Do_Not_Hide_The_Lock(string file, int height)
+    {
+        if (file == None || height != 0)
+            return;
+        var label = JsonSerializer.Deserialize<ScreenshotLabel>(File.ReadAllText(Path.Combine(TestPaths.ScreenshotsDir!, Path.ChangeExtension(file, ".json"))), JsonOptions)!;
+        if (!label.Visible || label.Plates is null)
+            return;
+        foreach (var left in new[] { 0, 140 })
+        {
+            using var img = Load(file, 0);
+            var edge = (int)(0.925 * img.Width); // right of every lock
+            Cv2.Rectangle(img, new Rect(edge, 0, img.Width - edge, img.Height), Scalar.All(6), -1);
+            if (left > 0)
+                Cv2.Rectangle(img, new Rect(0, 0, left, img.Height), Scalar.All(6), -1);
+            var detector = LockDetectorFactory.Create(VisionProfile.Load());
+            Assert.True(detector.IsPanelVisible(img), $"left={left}");
+            Assert.Equal(label.Plates, detector.Detect(img).Positions);
+        }
+    }
+
     /// <summary>
     /// Every lock has rust in other places. Adds random brass-coloured spots to the real frames (plate face, background,
     /// right next to a pin) and expects the same reading.

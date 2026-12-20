@@ -71,6 +71,41 @@ public class ContentRectDetectorTests
         AssertNear(placed, r, 2);
     }
 
+    /// <summary>A dark corner of the game world is no black bar (live sessions 2026-12-20: the lock "vanished").</summary>
+    [Theory]
+    [InlineData(0, 160, 0, 0, 5)]
+    [InlineData(200, 0, 0, 0, 5)]
+    [InlineData(160, 160, 0, 0, 5)]
+    [InlineData(96, 96, 0, 0, 5)]   // looks like 16:10, but is not really black
+    [InlineData(150, 170, 0, 0, 0)]
+    [InlineData(0, 0, 120, 0, 0)]
+    [InlineData(0, 160, 60, 0, 0)]
+    public void Dark_Scene_Edges_Are_Not_Bars(int left, int right, int top, int bottom, int brightness)
+    {
+        using var scene = Scene();
+        void Fill(Rect r) { if (r is { Width: > 0, Height: > 0 }) Cv2.Rectangle(scene, r, Scalar.All(brightness), -1); }
+        Fill(new Rect(0, 0, left, 1080));
+        Fill(new Rect(1920 - right, 0, right, 1080));
+        Fill(new Rect(0, 0, 1920, top));
+        Fill(new Rect(0, 1080 - bottom, 1920, bottom));
+        Assert.Equal(new Rect(0, 0, 1920, 1080), ContentRectDetector.Detect(scene, Settings, out _));
+        // The same scene in a window with real bars.
+        using var canvas = Embed(scene, 1920, 991, out var placed);
+        AssertNear(placed, ContentRectDetector.Detect(canvas, Settings, out _), 2);
+    }
+
+    [Theory]
+    [InlineData(2560, 1080)]
+    [InlineData(3440, 1440)]
+    [InlineData(1920, 1200)]
+    [InlineData(1600, 1200)]
+    public void Streams_Of_Other_Aspects_Are_Found_In_A_16x9_Frame(int w, int h)
+    {
+        using var scene = Scene(w, h);
+        using var canvas = Embed(scene, 1920, 1080, out var placed);
+        AssertNear(placed, ContentRectDetector.Detect(canvas, Settings, out _), 4);
+    }
+
     [Fact]
     public void Black_Frame_Is_Unreliable_And_Keeps_Cache()
     {
